@@ -82,6 +82,11 @@ export const metadata: Metadata = {
     index: true,
     follow: true,
   },
+  verification: {
+    other: {
+      'naver-site-verification': '50b731f58f5c7b5758372c1c61003940fdd7eac7',
+    },
+  },
   alternates: {
     canonical: '/',
     types: {
