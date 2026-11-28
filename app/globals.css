@@ -1,8 +1,12 @@
-/* Self-hosted — next/font Google loader fails for Noto Serif KR on Vercel */
-@import '@fontsource/noto-serif-kr/400.css';
-@import '@fontsource/noto-serif-kr/500.css';
-@import '@fontsource/noto-serif-kr/600.css';
-@import '@fontsource/noto-serif-kr/700.css';
+/*
+ * Noto Serif KR 한글 완본(unicode-range 없음).
+ * 조각 CSS·generic serif 폴백이면 Windows에서 바탕/명조·궁서처럼 보임.
+ * 라틴은 아래 --serif 스택의 Pretendard로 이어짐.
+ */
+@import '@fontsource/noto-serif-kr/korean-400.css';
+@import '@fontsource/noto-serif-kr/korean-500.css';
+@import '@fontsource/noto-serif-kr/korean-600.css';
+@import '@fontsource/noto-serif-kr/korean-700.css';
 
 :root {
   --ink: #14161f;
@@ -23,10 +27,13 @@
   --slate: #6e6858;
   --line: rgba(20, 22, 31, 0.14);
   --line-soft: rgba(20, 22, 31, 0.08);
+  /* generic serif 금지 — Windows에서 바탕/궁서처럼 보임 */
   --font-serif: 'Noto Serif KR';
-  --serif: var(--font-serif), serif;
-  --sans: var(--font-sans), 'Pretendard', -apple-system, sans-serif;
-  --mono: var(--font-mono), 'IBM Plex Mono', monospace;
+  --serif: var(--font-serif), var(--font-sans), 'Pretendard', 'Apple SD Gothic Neo',
+    'Malgun Gothic', sans-serif;
+  --sans: var(--font-sans), 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic',
+    -apple-system, BlinkMacSystemFont, sans-serif;
+  --mono: var(--font-mono), 'IBM Plex Mono', 'Consolas', monospace;
 }
 
 * {
