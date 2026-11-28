@@ -3,6 +3,7 @@ import { IBM_Plex_Mono, Noto_Serif_KR } from 'next/font/google';
 import localFont from 'next/font/local';
 import Script from 'next/script';
 import { AppShell } from '@/components/layout/AppShell';
+import { getSiteUrl } from '@/lib/site';
 import './globals.css';
 
 const pretendard = localFont({
@@ -47,12 +48,7 @@ const plexMono = IBM_Plex_Mono({
 });
 
 /** 커스텀 도메인 DNS 미연결 시 vercel.app 사용 (og:image 절대 URL) */
-const siteUrl =
-  process.env.NEXT_PUBLIC_SITE_URL ??
-  (process.env.VERCEL_PROJECT_PRODUCTION_URL
-    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-    : 'https://gyeongmaejigi.vercel.app');
-
+const siteUrl = getSiteUrl();
 const ogImageUrl = `${siteUrl}/og.png`;
 
 export const metadata: Metadata = {
@@ -95,6 +91,9 @@ export const metadata: Metadata = {
   },
   alternates: {
     canonical: '/',
+    types: {
+      'application/rss+xml': `${siteUrl}/rss.xml`,
+    },
   },
 };
 
