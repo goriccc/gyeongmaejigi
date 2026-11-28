@@ -1,3 +1,9 @@
+/* Self-hosted — next/font Google loader fails for Noto Serif KR on Vercel */
+@import '@fontsource/noto-serif-kr/400.css';
+@import '@fontsource/noto-serif-kr/500.css';
+@import '@fontsource/noto-serif-kr/600.css';
+@import '@fontsource/noto-serif-kr/700.css';
+
 :root {
   --ink: #14161f;
   --ink-soft: #33364a;
@@ -17,7 +23,8 @@
   --slate: #6e6858;
   --line: rgba(20, 22, 31, 0.14);
   --line-soft: rgba(20, 22, 31, 0.08);
-  --serif: var(--font-serif), 'Noto Serif KR', serif;
+  --font-serif: 'Noto Serif KR';
+  --serif: var(--font-serif), serif;
   --sans: var(--font-sans), 'Pretendard', -apple-system, sans-serif;
   --mono: var(--font-mono), 'IBM Plex Mono', monospace;
 }

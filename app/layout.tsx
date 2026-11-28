@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { IBM_Plex_Mono, Noto_Serif_KR } from 'next/font/google';
+import { IBM_Plex_Mono } from 'next/font/google';
 import localFont from 'next/font/local';
 import Script from 'next/script';
 import { AppShell } from '@/components/layout/AppShell';
@@ -30,13 +30,6 @@ const pretendard = localFont({
     },
   ],
   variable: '--font-sans',
-  display: 'swap',
-});
-
-const notoSerif = Noto_Serif_KR({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
-  variable: '--font-serif',
   display: 'swap',
 });
 
@@ -114,7 +107,7 @@ export default function RootLayout({
         />
       </head>
       <body
-        className={`${pretendard.variable} ${notoSerif.variable} ${plexMono.variable}`}
+        className={`${pretendard.variable} ${plexMono.variable}`}
       >
         <AppShell>{children}</AppShell>
       </body>
