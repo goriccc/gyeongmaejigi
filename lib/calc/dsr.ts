@@ -244,6 +244,66 @@ export function dsrLoanCapacityEqualPrincipal(
 }
 
 /**
+ * 첫 1년 실제 상환 기준 — 거치 후 분할상환 개시 첫 12개월 상환액(1원당).
+ * 원리금균등: 매월 같은 원리금 × 12
+ * 원금균등: 매월 원금(1/상환개월) + 잔액 이자, 12개월 합계
+ * 거치 중에는 이자만 내므로 개시 시점부터 계산합니다.
+ */
+export function dsrFirstYearRepayPerWon(
+  method: 'equalPrincipal' | 'equalPayment',
+  assessmentRate: number,
+  years = 30,
+  graceMonths = DSR_GRACE_MONTHS_DEFAULT,
+): number {
+  const termMonths = Math.max(1, Math.round(years * 12));
+  const grace = clampGraceMonths(graceMonths, termMonths);
+  const repayMonths = termMonths - grace;
+  if (repayMonths <= 0) return 0;
+
+  const r = assessmentRate / 12;
+
+  if (method === 'equalPayment') {
+    const pmtPerWon =
+      r <= 0
+        ? 1 / repayMonths
+        : (r * Math.pow(1 + r, repayMonths)) /
+          (Math.pow(1 + r, repayMonths) - 1);
+    return 12 * pmtPerWon;
+  }
+
+  const principalPerMonth = 1 / repayMonths;
+  let balance = 1;
+  let total = 0;
+  const months = Math.min(12, repayMonths);
+  for (let m = 0; m < months; m++) {
+    total += principalPerMonth + balance * r;
+    balance -= principalPerMonth;
+  }
+  return total;
+}
+
+/**
+ * 첫 1년 실제 상환 기준 연간 상환 한도 — 연간 상환 여력 ÷ 첫해 상환액(1원당).
+ */
+export function dsrLoanCapacityFirstYear(
+  annualRepayCapacity: number,
+  method: 'equalPrincipal' | 'equalPayment',
+  assessmentRate: number,
+  years = 30,
+  graceMonths = DSR_GRACE_MONTHS_DEFAULT,
+): number {
+  if (annualRepayCapacity <= 0) return 0;
+  const perWon = dsrFirstYearRepayPerWon(
+    method,
+    assessmentRate,
+    years,
+    graceMonths,
+  );
+  if (perWon <= 0) return 0;
+  return annualRepayCapacity / perWon;
+}
+
+/**
  * 대출원금에 대한 연평균 상환액(원금+이자 총액 ÷ 총년수).
  */
 export function dsrAnnualAvgRepay(

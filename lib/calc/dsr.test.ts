@@ -4,8 +4,10 @@ import {
   clampGraceMonths,
   dsrAnnualRepayCapacity,
   dsrAssessmentRate,
+  dsrFirstYearRepayPerWon,
   dsrLoanCapacityEqualPayment,
   dsrLoanCapacityEqualPrincipal,
+  dsrLoanCapacityFirstYear,
   stressDsrBreakdown,
   stressDsrRatio,
 } from './dsr';
@@ -114,5 +116,45 @@ describe('dsr capacities', () => {
     expect(clampGraceMonths(-3)).toBe(0);
     expect(clampGraceMonths(99)).toBe(60);
     expect(clampGraceMonths(12.6)).toBe(13);
+  });
+});
+
+describe('첫 1년 실제 상환 기준 (참고값)', () => {
+  const rate = 0.085;
+  const r = rate / 12;
+
+  it('거치 0: 원리금균등 첫해 = 12 × 월 원리금', () => {
+    const pmt = (r * Math.pow(1 + r, 360)) / (Math.pow(1 + r, 360) - 1);
+    expect(dsrFirstYearRepayPerWon('equalPayment', rate, 30, 0)).toBeCloseTo(
+      12 * pmt,
+      10,
+    );
+  });
+
+  it('거치 0: 원금균등 첫해 = 12/360 + 잔액이자 12개월 합', () => {
+    const expected = 12 / 360 + r * (12 - 66 / 360);
+    expect(dsrFirstYearRepayPerWon('equalPrincipal', rate, 30, 0)).toBeCloseTo(
+      expected,
+      10,
+    );
+  });
+
+  it('거치 12: 원금균등 첫해는 개시 후 상환기간(348) 기준', () => {
+    const expected = 12 / 348 + r * (12 - 66 / 348);
+    expect(dsrFirstYearRepayPerWon('equalPrincipal', rate, 30, 12)).toBeCloseTo(
+      expected,
+      10,
+    );
+  });
+
+  it('거치 0: 첫해 기준에서는 원리금균등 한도가 원금균등보다 크다', () => {
+    const cap = 24_600_000;
+    const principal = dsrLoanCapacityFirstYear(cap, 'equalPrincipal', rate, 30, 0);
+    const payment = dsrLoanCapacityFirstYear(cap, 'equalPayment', rate, 30, 0);
+    expect(payment).toBeGreaterThan(principal);
+  });
+
+  it('연간 상환 여력이 0이면 한도 0', () => {
+    expect(dsrLoanCapacityFirstYear(0, 'equalPayment', rate, 30, 12)).toBe(0);
   });
 });

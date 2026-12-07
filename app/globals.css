@@ -1664,6 +1664,51 @@ textarea:focus {
   margin-bottom: 4px;
 }
 
+.dsr-grace-stepper {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.dsr-grace-stepper > input {
+  flex: 1;
+  min-width: 0;
+}
+
+.dsr-grace-stepper-btns {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: 2px;
+}
+
+.dsr-grace-step {
+  width: 22px;
+  height: 14px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: 7px;
+  line-height: 1;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+}
+
+.dsr-grace-step:hover:not(:disabled) {
+  border-color: var(--brass);
+  color: var(--ink);
+  background: var(--brass-soft);
+}
+
+.dsr-grace-step:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
 .dsr-help-link {
   padding: 0;
   border: none;

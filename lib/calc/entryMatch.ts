@@ -10,6 +10,7 @@ import {
   dsrAssessmentRate,
   dsrLoanCapacityEqualPayment,
   dsrLoanCapacityEqualPrincipal,
+  dsrLoanCapacityFirstYear,
   clampGraceMonths,
   DSR_GRACE_MONTHS_DEFAULT,
   stressDsrBreakdown,
@@ -70,6 +71,10 @@ export type EntryMatchResult = {
   dsrCapacityEqualPayment: number;
   /** 원금균등 한도 */
   dsrCapacityEqualPrincipal: number;
+  /** 참고: 첫 1년 실제 상환 기준 원리금균등 한도 (입찰 상한에는 미반영) */
+  dsrCapacityFirstYearEqualPayment: number;
+  /** 참고: 첫 1년 실제 상환 기준 원금균등 한도 (입찰 상한에는 미반영) */
+  dsrCapacityFirstYearEqualPrincipal: number;
   loanCapacity: number;
   binding: BindingConstraint;
   loanBadge: string;
@@ -340,6 +345,20 @@ export function calcEntryMatch(input: EntryMatchInput): EntryMatchResult {
     dsrCapacity,
     dsrCapacityEqualPayment,
     dsrCapacityEqualPrincipal,
+    dsrCapacityFirstYearEqualPayment: dsrLoanCapacityFirstYear(
+      annualRepayCapacity,
+      'equalPayment',
+      assessmentRate,
+      30,
+      graceMonths,
+    ),
+    dsrCapacityFirstYearEqualPrincipal: dsrLoanCapacityFirstYear(
+      annualRepayCapacity,
+      'equalPrincipal',
+      assessmentRate,
+      30,
+      graceMonths,
+    ),
     loanCapacity: loanAmt,
     binding,
     loanBadge,

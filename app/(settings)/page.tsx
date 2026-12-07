@@ -262,6 +262,11 @@ export default function EntryMatchPage() {
     setGraceMonthsText(String(graceMonths));
   };
 
+  const nudgeGraceMonths = (delta: number) => {
+    const next = clampGraceMonths(graceMonths + delta);
+    setGraceMonthsText(String(next));
+  };
+
   useEffect(() => {
     const global = loadEntryProfile();
     const s = activeCase?.entryMatchInputs ?? global?.inputs;
@@ -940,24 +945,56 @@ export default function EntryMatchPage() {
                 — DSR 한도 · 기본 {DSR_GRACE_MONTHS_DEFAULT}개월
               </span>
             </label>
-            <input
-              id="graceMonths"
-              type="text"
-              inputMode="numeric"
-              value={graceMonthsText}
-              onChange={(e) => {
-                const v = e.target.value;
-                if (v === '' || /^\d{0,3}$/.test(v)) {
-                  setGraceMonthsText(v);
-                }
-              }}
-              onBlur={commitGraceMonths}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  e.currentTarget.blur();
-                }
-              }}
-            />
+            <div className="dsr-grace-stepper">
+              <input
+                id="graceMonths"
+                type="text"
+                inputMode="numeric"
+                value={graceMonthsText}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  if (v === '' || /^\d{0,3}$/.test(v)) {
+                    setGraceMonthsText(v);
+                  }
+                }}
+                onBlur={commitGraceMonths}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.currentTarget.blur();
+                    return;
+                  }
+                  if (e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    nudgeGraceMonths(1);
+                    return;
+                  }
+                  if (e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    nudgeGraceMonths(-1);
+                  }
+                }}
+              />
+              <div className="dsr-grace-stepper-btns">
+                <button
+                  type="button"
+                  className="dsr-grace-step"
+                  aria-label="거치기간 1개월 늘리기"
+                  disabled={graceMonths >= DSR_GRACE_MONTHS_MAX}
+                  onClick={() => nudgeGraceMonths(1)}
+                >
+                  ▲
+                </button>
+                <button
+                  type="button"
+                  className="dsr-grace-step"
+                  aria-label="거치기간 1개월 줄이기"
+                  disabled={graceMonths <= DSR_GRACE_MONTHS_MIN}
+                  onClick={() => nudgeGraceMonths(-1)}
+                >
+                  ▼
+                </button>
+              </div>
+            </div>
           </div>
           <p className="field-hint">
             거치 중에는 이자만 납부합니다. {DSR_GRACE_MONTHS_MIN}~
@@ -998,7 +1035,9 @@ export default function EntryMatchPage() {
               월 상환 가능{' '}
               {fmtWon(Math.round(result.annualRepayCapacity / 12))}
               <br />
-              총상환액 평균 방식 기준 · 통상 원리금균등보다 한도가 크게 나옴
+              총상환액 평균 기준 (거치 반영)
+              <br />
+              첫 1년 실제 상환 기준 참고 {fmtWon(result.dsrCapacityFirstYearEqualPrincipal)}
             </div>
           </button>
           <button
@@ -1020,7 +1059,9 @@ export default function EntryMatchPage() {
               {dsrRepaymentMethod === 'equalPayment'
                 ? '입찰 상한에 반영 · '
                 : null}
-              은행 심사기준에 따라 원금균등보다 낮게 나올 수 있음
+              총상환액 평균 기준 (거치 반영)
+              <br />
+              첫 1년 실제 상환 기준 참고 {fmtWon(result.dsrCapacityFirstYearEqualPayment)}
             </div>
           </button>
         </div>
