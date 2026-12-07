@@ -669,7 +669,7 @@ export default function EntryMatchPage() {
                 <label htmlFor="annualIncome">
                   연소득 (만원){' '}
                   <span style={{ fontWeight: 400, color: 'var(--slate)' }}>
-                    — 소득금액증명서 소득금액 합계
+                    — 원천징수 근로소득 총급여 또는 소득금액증명서
                   </span>
                 </label>
                 <input
