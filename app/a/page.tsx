@@ -171,6 +171,10 @@ export default function DashboardPage() {
       </div>
 
       <section className="task-section">
+        <AdSenseSlot
+          slot="8073669668"
+          label="입찰사건추가 버튼 위"
+        />
         <div className="task-section-top">
           <button
             type="button"
@@ -210,7 +214,6 @@ export default function DashboardPage() {
             ))}
           </>
         ) : null}
-        <AdSenseSlot slot="8073669668" label="낙찰후 섹션 위" />
         {groups.postWin.length > 0 ? (
           <>
             <p className="task-group-label">{ko.dashboard.groupPostWin}</p>
@@ -255,9 +258,7 @@ export default function DashboardPage() {
       </section>
 
       {activeCase ? (
-        <>
-          <AdSenseSlot slot="8676304894" label="활성 사건 진행 섹션 위" />
-          <div className="lifecycle">
+        <div className="lifecycle">
           <div className="lc-title">{ko.dashboard.lifecycle}</div>
           <div className="lc-row">
             {(
@@ -294,7 +295,6 @@ export default function DashboardPage() {
               })}
           </div>
         </div>
-        </>
       ) : null}
 
       {showBiddingForm ? (
