@@ -220,51 +220,75 @@ export default function LoanComparePage() {
         </div>
       ) : null}
 
-      {postWinLoan ? (
-        <AdSenseSlot slot="4453668053" label="낙찰가 기준 섹션 위" />
+      {postWinLoan || (bid && saved) ? (
+        <AdSenseSlot
+          slot="4453668053"
+          label="낙찰가/역산기준 섹션 위"
+        />
       ) : null}
       {postWinLoan ? (
         <Section
           title={ko.loanCompare.postWinTitle}
           note={ko.loanCompare.postWinNote(dChapter)}
         >
-          <div className="field">
-            <label htmlFor="loan-winning-bid">{ko.loanCompare.winningBid}</label>
-            <input
-              id="loan-winning-bid"
-              type="text"
-              inputMode="numeric"
-              value={winningBidDraft}
-              onChange={(e) => {
-                const raw = e.target.value;
-                setWinningBidDraft(raw === '' ? '' : formatComma(parseNumberInput(raw)));
-              }}
-            />
-          </div>
-          <div className="field">
-            <label htmlFor="loan-expected-sell">{ko.loanCompare.expectedSell}</label>
-            <input
-              id="loan-expected-sell"
-              type="text"
-              inputMode="numeric"
-              value={sellPriceDraft}
-              onChange={(e) => {
-                const raw = e.target.value;
-                setSellPriceDraft(raw === '' ? '' : formatComma(parseNumberInput(raw)));
-              }}
-            />
-          </div>
-          <div className="field">
-            <label htmlFor="loan-hold-months">{ko.loanCompare.months}</label>
-            <input
-              id="loan-hold-months"
-              type="text"
-              inputMode="numeric"
-              value={monthsDraft}
-              onChange={(e) =>
-                setMonthsDraft(e.target.value.replace(/[^\d]/g, '').slice(0, 2))
-              }
-            />
+          <div>
+            <div className="result-row">
+              <span>낙찰가</span>
+              <span className="loan-basis-value">
+                <input
+                  id="loan-winning-bid"
+                  className="loan-basis-input"
+                  type="text"
+                  inputMode="numeric"
+                  aria-label="낙찰가"
+                  value={winningBidDraft}
+                  onChange={(e) => {
+                    const raw = e.target.value;
+                    setWinningBidDraft(
+                      raw === '' ? '' : formatComma(parseNumberInput(raw)),
+                    );
+                  }}
+                />
+                <span className="won-exact-amt">원</span>
+              </span>
+            </div>
+            <div className="result-row">
+              <span>예상 매도가</span>
+              <span className="loan-basis-value">
+                <input
+                  id="loan-expected-sell"
+                  className="loan-basis-input"
+                  type="text"
+                  inputMode="numeric"
+                  aria-label="예상 매도가"
+                  value={sellPriceDraft}
+                  onChange={(e) => {
+                    const raw = e.target.value;
+                    setSellPriceDraft(
+                      raw === '' ? '' : formatComma(parseNumberInput(raw)),
+                    );
+                  }}
+                />
+                <span className="won-exact-amt">원</span>
+              </span>
+            </div>
+            <div className="result-row">
+              <span>보유기간</span>
+              <span className="loan-basis-months">
+                <input
+                  id="loan-hold-months"
+                  className="loan-basis-input loan-basis-input-months"
+                  type="text"
+                  inputMode="numeric"
+                  aria-label="보유기간"
+                  value={monthsDraft}
+                  onChange={(e) =>
+                    setMonthsDraft(e.target.value.replace(/[^\d]/g, '').slice(0, 2))
+                  }
+                />
+                <span>개월</span>
+              </span>
+            </div>
           </div>
           {postWinBasis.sellPrice <= 0 ? (
             <p className="field-hint">{ko.loanCompare.noSellNote}</p>

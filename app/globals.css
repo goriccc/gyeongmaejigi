@@ -1988,6 +1988,44 @@ textarea:focus {
   border-bottom: none;
 }
 
+.result-row .loan-basis-value,
+.result-row .loan-basis-months {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0;
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.result-row .loan-basis-months {
+  gap: 4px;
+}
+
+.result-row .loan-basis-input {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: right;
+  padding: 0;
+  min-width: 10ch;
+  max-width: 20ch;
+  color: inherit;
+  box-shadow: none;
+}
+
+.result-row .loan-basis-input:focus {
+  outline: none;
+  color: var(--brass-deep);
+}
+
+.result-row .loan-basis-input-months {
+  min-width: 3ch;
+  max-width: 5ch;
+}
+
 .dropzone {
   border: 1px solid var(--line);
   padding: 30px;
