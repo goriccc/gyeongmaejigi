@@ -77,11 +77,11 @@ export function TopNav() {
 
   return (
     <header className="topnav">
-      <a href="/" className="brand" onClick={onBrandClick}>
+      <Link href="/" className="brand" onClick={onBrandClick}>
         <SealMark />
         <span className="brand-name">{ko.brand}</span>
         <span className="brand-tag">{ko.tagline}</span>
-      </a>
+      </Link>
       <nav className="topnav-links" aria-label="주 메뉴">
         {links.map((link) => (
           <Link
