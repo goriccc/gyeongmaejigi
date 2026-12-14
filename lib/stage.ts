@@ -1,7 +1,17 @@
 import type { CaseFile, CaseStage, CaseTrack } from '@/types/case';
+import { hasBidCalcInputs } from '@/lib/bidCalcPhase';
 import { isRegisteredPostWin, normalizeCaseTrack } from '@/lib/caseUtils';
 
-export type ChapterKey = 'dashboard' | 'A' | 'B' | 'C' | 'D' | 'F' | 'E';
+export type ChapterKey =
+  | 'dashboard'
+  | 'A'
+  | 'B'
+  | 'D1'
+  | 'C'
+  | 'D2'
+  | 'D'
+  | 'F'
+  | 'E';
 
 export type ChapterProgress =
   | '완료'
@@ -17,8 +27,7 @@ function stageIndex(stage: CaseStage): number {
 }
 
 function hasReverseCalcInputs(caseFile: CaseFile): boolean {
-  const saved = caseFile.bidCalcInputs;
-  return saved != null && saved.sellPrice > 0;
+  return hasBidCalcInputs(caseFile, 'post');
 }
 
 function getPostWinChapterProgress(
@@ -30,10 +39,13 @@ function getPostWinChapterProgress(
   if (chapter === 'B') {
     return caseFile.rightsAnalysis?.analyzedAt ? '완료' : '건너뜀';
   }
+  if (chapter === 'D1') {
+    return hasBidCalcInputs(caseFile, 'pre') ? '완료' : '건너뜀';
+  }
   if (chapter === 'C') {
     return caseFile.fieldBriefing ? '완료' : '건너뜀';
   }
-  if (chapter === 'D') {
+  if (chapter === 'D' || chapter === 'D2') {
     return hasReverseCalcInputs(caseFile) ? '완료' : '건너뜀';
   }
   if (chapter === 'F') {
@@ -76,9 +88,18 @@ export function getChapterProgress(
     return '시작 전';
   }
 
-  const current = stageIndex(stage);
-  const target = stageIndex(chapter);
+  if (chapter === 'D1') {
+    if (stageIndex(stage) >= stageIndex('C')) return '완료';
+    return '시작 전';
+  }
 
+  const stageChapter: CaseStage =
+    chapter === 'D2' || chapter === 'D' ? 'D' : (chapter as CaseStage);
+
+  const current = stageIndex(stage);
+  const target = stageIndex(stageChapter);
+
+  if (target < 0) return '시작 전';
   if (target < current) return '완료';
   if (target === current) return '진행중';
   return '시작 전';
@@ -91,6 +112,21 @@ export function getCaseChapterProgress(
   if (isRegisteredPostWin(caseFile)) {
     return getPostWinChapterProgress(caseFile, chapter);
   }
+
+  if (chapter === 'D1') {
+    if (hasBidCalcInputs(caseFile, 'pre')) return '완료';
+    return '시작 전';
+  }
+  if (chapter === 'D2' || chapter === 'D') {
+    if (hasBidCalcInputs(caseFile, 'post')) return '완료';
+    if (caseFile.stage === 'D') return '진행중';
+    return getChapterProgress(
+      caseFile.stage,
+      'D',
+      normalizeCaseTrack(caseFile),
+    );
+  }
+
   return getChapterProgress(
     caseFile.stage,
     chapter,
@@ -119,12 +155,17 @@ export function afterRiskFlagsSaved(stage: CaseStage): CaseStage {
   return promoteStage(stage, 'C');
 }
 
-/** 모듈 D 첫 입력 저장 시 C→D */
+/** 임장전 입찰가 저장 — stage 유지 (데이터로 진행 표시) */
+export function afterBidPreSaved(stage: CaseStage): CaseStage {
+  return stage;
+}
+
+/** 임장후 입찰가 첫 입력 저장 시 →D */
 export function afterBidCalcSaved(stage: CaseStage): CaseStage {
   return promoteStage(stage, 'D');
 }
 
-/** 대출상품 비교 저장 시 D→F (낙찰 전에도 입력 가능) */
+/** 대출상품 비교 저장 시 D→F */
 export function afterLoanCompareSaved(stage: CaseStage): CaseStage {
   return promoteStage(stage, 'F');
 }
@@ -132,12 +173,8 @@ export function afterLoanCompareSaved(stage: CaseStage): CaseStage {
 export function stageBadgeLabel(caseFile: CaseFile): string {
   const track = normalizeCaseTrack(caseFile);
 
-  if (caseFile.stage === 'done') {
-    return track === 'eviction' ? '명도 완료' : '입찰 · 명도 완료';
-  }
-
-  if (track === 'eviction') {
-    return '명도 · 진행중';
+  if (caseFile.stage === 'done' || track === 'eviction') {
+    return '완료';
   }
 
   if (caseFile.bidOutcome === 'lost') return '유찰';
@@ -147,15 +184,15 @@ export function stageBadgeLabel(caseFile: CaseFile): string {
     case 'A':
       return '제1장 · 입찰사건';
     case 'B':
-      return '제2장 · 대조체크중';
+      return '권리분석중';
     case 'C':
-      return '제3장 · 임장준비';
+      return '임장준비';
     case 'D':
-      return '제4장 · 입찰가계산';
+      return '임장후 입찰가';
     case 'F':
-      return '제5장 · 대출비교';
+      return '대출비교';
     case 'E':
-      return '제6장 · 명도코칭';
+      return '대출비교';
     default:
       return caseFile.stage;
   }

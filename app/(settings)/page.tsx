@@ -6,6 +6,7 @@ import { Disclaimer } from '@/components/ui/Disclaimer';
 import { RepaymentMethodGuideModal } from '@/components/ui/RepaymentMethodGuideModal';
 import { ResultPanel } from '@/components/ui/ResultPanel';
 import { Badge } from '@/components/ui/Badge';
+import { AdSenseSlot } from '@/components/ads/AdSenseSlot';
 import { RegionEligibilityMap } from '@/components/RegionEligibilityMap';
 import { calcEntryMatch } from '@/lib/calc/entryMatch';
 import {
@@ -527,6 +528,8 @@ export default function EntryMatchPage() {
         <div className="banner banner-soft">{ko.entryProfile.globalHint}</div>
       )}
 
+      <AdSenseSlot slot="7251221786" label="기본정보 섹션 위" />
+
       <Section title="기본 정보">
         <div className="grid2">
           <div className="grid2-row">
@@ -891,6 +894,8 @@ export default function EntryMatchPage() {
         </div>
       </Section>
 
+      <AdSenseSlot slot="7023991072" label="대출여력 섹션 위" />
+
       <Section title="대출 여력 (DSR)">
         <p className="s-note">
           스트레스금리는 실제 이자가 아닙니다. 한도 심사에만 쓰는 가상
@@ -1218,6 +1223,8 @@ export default function EntryMatchPage() {
           },
         ]}
       />
+
+      <AdSenseSlot slot="1771664398" label="지역별 투자가능 여부 섹션 위" />
 
       <RegionEligibilityMap
         houseCount={houseCount}

@@ -51,7 +51,7 @@ export const metadata: Metadata = {
     template: '%s · 경매지기',
   },
   description:
-    '시드머니 확인부터 권리분석 셀프체크, 임장, 입찰가 역산, 명도 코칭까지. 경매 한 건의 전 과정을 잇는 이중확인 포털.',
+    '시드머니 확인부터 권리분석 셀프체크, 임장, 입찰가 역산까지. 경매 입찰 준비를 잇는 이중확인 포털.',
   openGraph: {
     title: '경매지기 — 입찰 전, 한 번 더 확인하세요',
     description:

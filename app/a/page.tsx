@@ -5,11 +5,13 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ko } from '@/messages/ko';
 import { useCases } from '@/lib/hooks/useCases';
+import { useRightsUnlock } from '@/lib/hooks/useRightsUnlock';
 import { getCaseChapterProgress } from '@/lib/stage';
+import type { VisibleChapter } from '@/lib/rightsUnlock';
+import { AdSenseSlot } from '@/components/ads/AdSenseSlot';
 import { Badge } from '@/components/ui/Badge';
 import { NewCaseForm } from '@/components/dashboard/NewCaseForm';
 import { BiddingCaseViewModal } from '@/components/dashboard/BiddingCaseViewModal';
-import { EvictionCaseForm } from '@/components/dashboard/EvictionCaseForm';
 import {
   caseBadgeLabel,
   caseBadgeTone,
@@ -29,14 +31,16 @@ function TaskCard({
   onOpen,
   onView,
   onRemove,
+  rightsUnlocked,
 }: {
   c: CaseFile;
   activeId: string | null;
   onOpen: (id: string, href: string) => void;
   onView: (c: CaseFile) => void;
   onRemove: (id: string) => void;
+  rightsUnlocked: boolean;
 }) {
-  const next = getNextAction(c);
+  const next = getNextAction(c, { rightsUnlocked });
   const dday = daysUntilAuction(c.auctionDate);
   const canView = normalizeCaseTrack(c) === 'bidding';
 
@@ -101,9 +105,9 @@ function TaskCard({
 export default function DashboardPage() {
   const { cases, activeId, setActiveId, removeCase, hydrated, activeCase } =
     useCases();
+  const { unlocked, chapterNum } = useRightsUnlock();
   const router = useRouter();
   const [showBiddingForm, setShowBiddingForm] = useState(false);
-  const [showEvictionForm, setShowEvictionForm] = useState(false);
   const [showArchived, setShowArchived] = useState(false);
   const [viewCase, setViewCase] = useState<CaseFile | null>(null);
 
@@ -119,12 +123,14 @@ export default function DashboardPage() {
     const urgent =
       groups.thisWeek[0] ??
       groups.postWin[0] ??
-      groups.eviction[0] ??
       groups.reviewing[0] ??
       activeCase;
-    if (!urgent) return null;
-    return { case: urgent, action: getNextAction(urgent) };
-  }, [groups, activeCase]);
+    if (!urgent || normalizeCaseTrack(urgent) === 'eviction') return null;
+    return {
+      case: urgent,
+      action: getNextAction(urgent, { rightsUnlocked: unlocked }),
+    };
+  }, [groups, activeCase, unlocked]);
 
   function openCase(id: string, href: string) {
     setActiveId(id);
@@ -161,13 +167,6 @@ export default function DashboardPage() {
               {ko.dashboard.cta}
             </Link>
           )}
-          <button
-            type="button"
-            className="btn btn-outline"
-            onClick={() => setShowEvictionForm(true)}
-          >
-            {ko.dashboard.ctaEviction}
-          </button>
         </div>
       </div>
 
@@ -192,6 +191,7 @@ export default function DashboardPage() {
             onOpen={openCase}
             onView={setViewCase}
             onRemove={removeCase}
+            rightsUnlocked={unlocked}
           />
         ))}
         {groups.reviewing.length > 0 ? (
@@ -205,10 +205,12 @@ export default function DashboardPage() {
                 onOpen={openCase}
                 onView={setViewCase}
                 onRemove={removeCase}
+                rightsUnlocked={unlocked}
               />
             ))}
           </>
         ) : null}
+        <AdSenseSlot slot="8073669668" label="낙찰후 섹션 위" />
         {groups.postWin.length > 0 ? (
           <>
             <p className="task-group-label">{ko.dashboard.groupPostWin}</p>
@@ -220,21 +222,7 @@ export default function DashboardPage() {
                 onOpen={openCase}
                 onView={setViewCase}
                 onRemove={removeCase}
-              />
-            ))}
-          </>
-        ) : null}
-        {groups.eviction.length > 0 ? (
-          <>
-            <p className="task-group-label">{ko.dashboard.groupEviction}</p>
-            {groups.eviction.map((c) => (
-              <TaskCard
-                key={c.id}
-                c={c}
-                activeId={activeId}
-                onOpen={openCase}
-                onView={setViewCase}
-                onRemove={removeCase}
+                rightsUnlocked={unlocked}
               />
             ))}
           </>
@@ -258,6 +246,7 @@ export default function DashboardPage() {
                     onOpen={openCase}
                     onView={setViewCase}
                     onRemove={removeCase}
+                    rightsUnlocked={unlocked}
                   />
                 ))
               : null}
@@ -266,46 +255,46 @@ export default function DashboardPage() {
       </section>
 
       {activeCase ? (
-        <div className="lifecycle">
+        <>
+          <AdSenseSlot slot="8676304894" label="활성 사건 진행 섹션 위" />
+          <div className="lifecycle">
           <div className="lc-title">{ko.dashboard.lifecycle}</div>
           <div className="lc-row">
             {(
               [
                 { ch: 'A' as const, href: '/a', name: '입찰사건' },
                 { ch: 'B' as const, href: '/b', name: '권리분석' },
+                { ch: 'D1' as const, href: '/d1', name: '임장전 입찰가' },
                 { ch: 'C' as const, href: '/c', name: '임장 준비' },
-                { ch: 'D' as const, href: '/d', name: '입찰가 계산' },
+                { ch: 'D2' as const, href: '/d2', name: '임장후 입찰가' },
                 { ch: 'F' as const, href: '/f', name: '대출상품 비교' },
-                { ch: 'E' as const, href: '/e', name: '명도 코칭' },
               ] as const
-            ).map((item) => {
-              const progress = getCaseChapterProgress(activeCase, item.ch);
-              const done = progress === '완료';
-              const active = progress === '진행중';
-              const skipped = progress === '건너뜀';
-              const chapterNums: Record<(typeof item)['ch'], number> = {
-                A: 1,
-                B: 2,
-                C: 3,
-                D: 4,
-                F: 5,
-                E: 6,
-              };
-              return (
-                <Link
-                  key={item.ch}
-                  href={item.href}
-                  className={`lc-node${done ? ' done' : ''}${active ? ' active' : ''}${skipped ? ' skipped' : ''}`}
-                >
-                  <div className="lc-dot" />
-                  <span className="lc-num">제{chapterNums[item.ch]}장</span>
-                  <div className="lc-name">{item.name}</div>
-                  <div className="lc-desc">{progress}</div>
-                </Link>
-              );
-            })}
+            )
+              .filter((item) => unlocked || item.ch !== 'B')
+              .map((item) => {
+                const progress = getCaseChapterProgress(activeCase, item.ch);
+                const done = progress === '완료';
+                const active = progress === '진행중';
+                const skipped = progress === '건너뜀';
+                const n = chapterNum(item.ch as VisibleChapter);
+                return (
+                  <Link
+                    key={item.ch}
+                    href={item.href}
+                    className={`lc-node${done ? ' done' : ''}${active ? ' active' : ''}${skipped ? ' skipped' : ''}`}
+                  >
+                    <div className="lc-dot" />
+                    <span className="lc-num">
+                      {n != null ? `제${n}장` : item.name}
+                    </span>
+                    <div className="lc-name">{item.name}</div>
+                    <div className="lc-desc">{progress}</div>
+                  </Link>
+                );
+              })}
           </div>
         </div>
+        </>
       ) : null}
 
       {showBiddingForm ? (
@@ -316,9 +305,6 @@ export default function DashboardPage() {
           caseFile={viewCaseLive}
           onClose={() => setViewCase(null)}
         />
-      ) : null}
-      {showEvictionForm ? (
-        <EvictionCaseForm onClose={() => setShowEvictionForm(false)} />
       ) : null}
     </>
   );

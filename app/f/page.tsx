@@ -1,8 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
+import { AdSenseSlot } from '@/components/ads/AdSenseSlot';
 import { Section } from '@/components/ui/Section';
 import { newLoanOfferId } from '@/data/defaultLoanOffers';
 import { WonExactAmt } from '@/components/bid/WonExactDisplay';
@@ -23,19 +23,19 @@ import {
 } from '@/lib/loan/loanOfferDraft';
 import { useCases } from '@/lib/hooks/useCases';
 import { useDebouncedSave } from '@/lib/hooks/useDebouncedSave';
+import { useRightsUnlock } from '@/lib/hooks/useRightsUnlock';
 import { isRegisteredPostWin } from '@/lib/caseUtils';
+import { bidCalcPostFromCase } from '@/lib/bidCalcPhase';
 import { afterLoanCompareSaved } from '@/lib/stage';
 import { ko } from '@/messages/ko';
 
 export default function LoanComparePage() {
-  const router = useRouter();
+  const { chapterMarkLabel, chapterNum } = useRightsUnlock();
+  const dChapter = chapterNum('D2') ?? 4;
   const { activeCase, updateCase } = useCases();
-  const saved = activeCase?.bidCalcInputs;
+  const saved = bidCalcPostFromCase(activeCase);
   const postWinLoan = Boolean(
     activeCase && isRegisteredPostWin(activeCase) && activeCase.postWinGoals?.loanCompare,
-  );
-  const evictionOnlyPostWin = Boolean(
-    activeCase && isRegisteredPostWin(activeCase) && !activeCase.postWinGoals?.loanCompare,
   );
 
   const [winningBidDraft, setWinningBidDraft] = useState(() =>
@@ -64,24 +64,19 @@ export default function LoanComparePage() {
     } else if (activeCase) {
       setLoanRows(createInitialLoanDrafts());
     }
+    const post = bidCalcPostFromCase(activeCase);
     setWinningBidDraft(
       activeCase?.winningBidWon
         ? formatComma(activeCase.winningBidWon)
-        : activeCase?.bidCalcInputs?.bidPrice
-          ? formatComma(activeCase.bidCalcInputs.bidPrice)
+        : post?.bidPrice
+          ? formatComma(post.bidPrice)
           : '',
     );
     setSellPriceDraft(
-      activeCase?.bidCalcInputs?.sellPrice && activeCase.bidCalcInputs.sellPrice > 0
-        ? formatComma(activeCase.bidCalcInputs.sellPrice)
-        : '',
+      post?.sellPrice && post.sellPrice > 0 ? formatComma(post.sellPrice) : '',
     );
     setMonthsDraft(
-      String(
-        activeCase?.bidCalcInputs?.months && activeCase.bidCalcInputs.months > 0
-          ? activeCase.bidCalcInputs.months
-          : 6,
-      ),
+      String(post?.months && post.months > 0 ? post.months : 6),
     );
   }, [activeCase?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -157,20 +152,22 @@ export default function LoanComparePage() {
     500,
     (payload) => {
       if (!activeCase || !postWinLoan) return;
+      const snapshot = {
+        ...saved,
+        sellPrice: payload.sellPrice,
+        months: payload.months,
+        loanRate: saved?.loanRate ?? 5,
+        prepayRate: saved?.prepayRate,
+        margin: saved?.margin ?? 10,
+        bidPrice: payload.winningBidWon,
+        effectiveSellPrice:
+          payload.sellPrice > 0 ? payload.sellPrice : payload.winningBidWon,
+        financeFreeDetailed: saved?.financeFreeDetailed ?? 0,
+      };
       updateCase(activeCase.id, {
         winningBidWon: payload.winningBidWon > 0 ? payload.winningBidWon : undefined,
-        bidCalcInputs: {
-          ...saved,
-          sellPrice: payload.sellPrice,
-          months: payload.months,
-          loanRate: saved?.loanRate ?? 5,
-          prepayRate: saved?.prepayRate,
-          margin: saved?.margin ?? 10,
-          bidPrice: payload.winningBidWon,
-          effectiveSellPrice:
-            payload.sellPrice > 0 ? payload.sellPrice : payload.winningBidWon,
-          financeFreeDetailed: saved?.financeFreeDetailed ?? 0,
-        },
+        bidCalcInputs: snapshot,
+        bidCalcInputsPost: snapshot,
       });
     },
     postWinLoan && Boolean(activeCase),
@@ -194,15 +191,11 @@ export default function LoanComparePage() {
     });
   }
 
-  function goToEviction() {
-    if (!activeCase) return;
-    updateCase(activeCase.id, { stage: 'E', bidOutcome: 'won' });
-    router.push('/e');
-  }
-
   return (
     <>
-      <div className="chapter-mark">제5장 · 대출상품 비교</div>
+      <div className="chapter-mark">
+        {chapterMarkLabel('F', '대출상품 비교')}
+      </div>
       <h1 className="page-title">
         낙찰 후 받은
         <br />
@@ -211,33 +204,30 @@ export default function LoanComparePage() {
       <p className="page-sub">
         {postWinLoan
           ? ko.loanCompare.postWinLead
-          : '명함을 주고받은 대출상담사들의 LTV·금리·중도상환수수료를 입력하면 제4장 입찰가 역산 결과 기준 세후 수익으로 자동 정렬됩니다.'}
+          : ko.loanCompare.leadWithBid(dChapter)}
       </p>
 
       {!activeCase ? (
         <div className="banner">{ko.common.noActiveCase}</div>
       ) : null}
 
-      {evictionOnlyPostWin ? (
+      {activeCase && !postWinLoan && !saved ? (
         <div className="banner">
-          {ko.loanCompare.evictionOnly}{' '}
-          <Link href="/e" className="btn-text">
-            명도 코칭 →
-          </Link>
-        </div>
-      ) : null}
-
-      {activeCase && !postWinLoan && !evictionOnlyPostWin && !saved ? (
-        <div className="banner">
-          {ko.loanCompare.needD}{' '}
-          <Link href="/d" className="btn-text">
-            입찰가 계산 →
+          {ko.loanCompare.needD(dChapter)}{' '}
+          <Link href="/d2" className="btn-text">
+            임장후 입찰가 →
           </Link>
         </div>
       ) : null}
 
       {postWinLoan ? (
-        <Section title={ko.loanCompare.postWinTitle} note={ko.loanCompare.postWinNote}>
+        <AdSenseSlot slot="4453668053" label="낙찰가 기준 섹션 위" />
+      ) : null}
+      {postWinLoan ? (
+        <Section
+          title={ko.loanCompare.postWinTitle}
+          note={ko.loanCompare.postWinNote(dChapter)}
+        >
           <div className="field">
             <label htmlFor="loan-winning-bid">{ko.loanCompare.winningBid}</label>
             <input
@@ -281,26 +271,34 @@ export default function LoanComparePage() {
           ) : null}
         </Section>
       ) : bid && saved ? (
-        <Section title={ko.loanCompare.basisTitle} note={ko.loanCompare.basisNote}>
-          <div className="result-row">
-            <span>입찰가</span>
-            <WonExactAmt amount={bid.bidPrice} />
+        <Section
+          title={ko.loanCompare.basisTitle(dChapter)}
+          note={ko.loanCompare.basisNote(dChapter)}
+        >
+          <div>
+            <div className="result-row">
+              <span>입찰가</span>
+              <WonExactAmt amount={bid.bidPrice} />
+            </div>
+            <div className="result-row">
+              <span>매도가</span>
+              <WonExactAmt amount={saved.sellPrice} />
+            </div>
+            <div className="result-row">
+              <span>보유기간</span>
+              <span style={{ fontFamily: 'var(--mono)' }}>
+                {saved.months}개월
+              </span>
+            </div>
           </div>
-          <div className="result-row">
-            <span>매도가</span>
-            <WonExactAmt amount={saved.sellPrice} />
-          </div>
-          <div className="result-row">
-            <span>보유기간</span>
-            <span style={{ fontFamily: 'var(--mono)' }}>{saved.months}개월</span>
-          </div>
-          <Link href="/d" className="btn-text" style={{ marginTop: 12 }}>
-            {ko.loanCompare.editInD}
+          <Link href="/d2" className="btn-text" style={{ marginTop: 12 }}>
+            {ko.loanCompare.editInD(dChapter)}
           </Link>
         </Section>
       ) : null}
 
       <Section
+        className="section-no-rule"
         title="대출상품 비교"
         note='회색 예시는 참고용 입니다. 입력을 시작하면 사라지고, 순위·수익은 입력값(미입력 칸은 예시값) 기준으로 계산됩니다.'
       >
@@ -463,17 +461,6 @@ export default function LoanComparePage() {
         )}
       </Section>
 
-      {activeCase?.bidOutcome === 'won' &&
-      activeCase.postWinGoals?.eviction !== false ? (
-        <Section title="다음 단계">
-          <p className="field-hint">{ko.bidOutcome.wonNote}</p>
-          <div className="bid-outcome-row">
-            <button type="button" className="btn btn-seal" onClick={goToEviction}>
-              {ko.common.promoteToE} →
-            </button>
-          </div>
-        </Section>
-      ) : null}
     </>
   );
 }

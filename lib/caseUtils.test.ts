@@ -77,6 +77,33 @@ describe('groupCases / post-win', () => {
   });
 });
 
+describe('getNextAction rights unlock', () => {
+  it('잠금 시 임장전 입찰가로, 해제 시 권리분석으로 보낸다', () => {
+    const c = mockCase({ stage: 'A' });
+    expect(getNextAction(c, { rightsUnlocked: false })).toEqual({
+      href: '/d1',
+      label: '임장전 입찰가',
+    });
+    expect(getNextAction(c, { rightsUnlocked: true }).href).toBe('/b');
+  });
+
+  it('임장전 저장 후 임장 준비로 보낸다', () => {
+    const c = mockCase({
+      stage: 'A',
+      bidCalcInputsPre: {
+        sellPrice: 500_000_000,
+        months: 6,
+        loanRate: 5,
+        margin: 10,
+      },
+    });
+    expect(getNextAction(c, { rightsUnlocked: false })).toEqual({
+      href: '/c',
+      label: '임장 준비',
+    });
+  });
+});
+
 describe('getNextAction post-win', () => {
   it('대출만이면 대출상품 비교로 보낸다', () => {
     const goals: PostWinGoals = { loanCompare: true, eviction: false };
@@ -86,25 +113,23 @@ describe('getNextAction post-win', () => {
     expect(next).toEqual({ href: '/f', label: '대출상품 비교' });
   });
 
-  it('명도만이면 명도 코칭으로 보낸다', () => {
-    const next = getNextAction(
-      mockCase({
-        bidOutcome: 'won',
-        stage: 'E',
-        postWinGoals: { loanCompare: false, eviction: true },
-      }),
-    );
-    expect(next).toEqual({ href: '/e', label: '명도 코칭' });
-  });
-
-  it('둘 다이면 제5장 먼저, stage E면 명도', () => {
+  it('낙찰·구 명도 단계는 대출상품 비교로 보낸다', () => {
     const goals: PostWinGoals = { loanCompare: true, eviction: true };
     expect(
       getNextAction(mockCase({ bidOutcome: 'won', stage: 'F', postWinGoals: goals })),
     ).toEqual({ href: '/f', label: '대출상품 비교' });
     expect(
       getNextAction(mockCase({ bidOutcome: 'won', stage: 'E', postWinGoals: goals })),
-    ).toEqual({ href: '/e', label: '명도 코칭' });
+    ).toEqual({ href: '/f', label: '대출상품 비교' });
+    expect(
+      getNextAction(
+        mockCase({
+          bidOutcome: 'won',
+          stage: 'E',
+          postWinGoals: { loanCompare: false, eviction: true },
+        }),
+      ),
+    ).toEqual({ href: '/f', label: '대출상품 비교' });
   });
 });
 
@@ -117,7 +142,7 @@ describe('caseBadgeLabel', () => {
           postWinGoals: { loanCompare: true, eviction: true },
         }),
       ),
-    ).toBe('낙찰 · 대출·명도');
+    ).toBe('낙찰 · 대출');
     expect(
       caseBadgeLabel(
         mockCase({

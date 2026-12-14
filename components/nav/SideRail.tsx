@@ -4,30 +4,50 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ko } from '@/messages/ko';
 import { useCases } from '@/lib/hooks/useCases';
+import { useRightsUnlock } from '@/lib/hooks/useRightsUnlock';
 import { getCaseChapterProgress, getChapterProgress } from '@/lib/stage';
+import type { VisibleChapter } from '@/lib/rightsUnlock';
 
-const ITEMS = [
-  { href: '/', chapter: 'dashboard' as const, num: '설정', name: ko.rail.cover },
-  { href: '/a', chapter: 'A' as const, num: '제1장', name: ko.rail.ch1 },
-  { href: '/b', chapter: 'B' as const, num: '제2장', name: ko.rail.ch2 },
-  { href: '/c', chapter: 'C' as const, num: '제3장', name: ko.rail.ch3 },
-  { href: '/d', chapter: 'D' as const, num: '제4장', name: ko.rail.ch4 },
-  { href: '/f', chapter: 'F' as const, num: '제5장', name: ko.rail.ch5 },
-];
+const ITEM_META: Record<
+  VisibleChapter,
+  { href: string; name: string }
+> = {
+  A: { href: '/a', name: ko.rail.a },
+  B: { href: '/b', name: ko.rail.b },
+  D1: { href: '/d1', name: ko.rail.d1 },
+  C: { href: '/c', name: ko.rail.c },
+  D2: { href: '/d2', name: ko.rail.d2 },
+  F: { href: '/f', name: ko.rail.f },
+};
 
 export function SideRail() {
   const pathname = usePathname();
   const { activeCase } = useCases();
+  const { visibleChapters, chapterNum } = useRightsUnlock();
   const stage = activeCase?.stage ?? 'A';
+
+  const items = [
+    { href: '/', chapter: 'dashboard' as const, num: '설정', name: ko.rail.cover },
+    ...visibleChapters.map((chapter) => {
+      const meta = ITEM_META[chapter];
+      const n = chapterNum(chapter);
+      return {
+        href: meta.href,
+        chapter,
+        num: n != null ? `제${n}장` : '',
+        name: meta.name,
+      };
+    }),
+  ];
 
   return (
     <aside className="rail">
       <div className="rail-index">{ko.rail.index}</div>
-      {ITEMS.map((item) => {
+      {items.map((item) => {
         const active =
           item.href === '/'
             ? pathname === '/'
-            : pathname.startsWith(item.href);
+            : pathname === item.href || pathname.startsWith(`${item.href}/`);
         const progress =
           item.chapter === 'dashboard'
             ? null

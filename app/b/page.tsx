@@ -1,10 +1,12 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { Section } from '@/components/ui/Section';
 import { Disclaimer } from '@/components/ui/Disclaimer';
 import { ModelResultBlock } from '@/components/rights/ModelResultBlock';
 import { useCases } from '@/lib/hooks/useCases';
+import { useRightsUnlock } from '@/lib/hooks/useRightsUnlock';
 import { buildChecklist } from '@/lib/checklist';
 import { mergeRiskFlagsForChecklist } from '@/lib/llm/rightsPrompt';
 import { readNdjsonStream } from '@/lib/http/readNdjsonStream';
@@ -27,7 +29,19 @@ type RightsStreamEvent =
   | { type: 'error'; error: string };
 
 export default function RightsAnalysisPage() {
+  const router = useRouter();
+  const {
+    unlocked,
+    hydrated: unlockHydrated,
+    chapterMarkLabel,
+  } = useRightsUnlock();
   const { activeCase, updateCase } = useCases();
+
+  useEffect(() => {
+    if (unlockHydrated && !unlocked) {
+      router.replace('/a');
+    }
+  }, [unlockHydrated, unlocked, router]);
   const inputRef = useRef<HTMLInputElement>(null);
   const [judgment, setJudgment] = useState('');
   const [files, setFiles] = useState<File[]>([]);
@@ -170,7 +184,14 @@ export default function RightsAnalysisPage() {
 
   return (
     <>
-      <div className="chapter-mark">제2장 · 권리분석</div>
+      <div className="chapter-mark">
+        {chapterMarkLabel('B', '권리분석')}
+      </div>
+      {!unlockHydrated || !unlocked ? (
+        <div className="cover" aria-busy="true" />
+      ) : null}
+      {unlockHydrated && unlocked ? (
+        <>
       <h1 className="page-title">
         이미 분석하셨어도,
         <br />
@@ -293,6 +314,8 @@ export default function RightsAnalysisPage() {
         필요한 항목은 반드시 원문을 직접 확인하세요. AI 결과는 참고용이며, 최종
         판단은 본인 몫입니다.
       </Disclaimer>
+        </>
+      ) : null}
     </>
   );
 }

@@ -1,6 +1,7 @@
 import { DEFAULT_MISC_OTHER_WON } from '@/data/taxTable';
 import { inferBrokerFeeRegion } from '@/lib/geo/inferBrokerFeeRegion';
-import type { CaseFile } from '@/types/case';
+import type { BidCalcInputs, CaseFile } from '@/types/case';
+import { bidCalcPostFromCase } from '@/lib/bidCalcPhase';
 import {
   DEFAULT_BID_LOAN_RATE,
   DEFAULT_BID_MARGIN,
@@ -13,7 +14,7 @@ import {
 } from './buildingVat';
 import { sumConditionalCostsWon, type ConditionalCostsWon } from './costItems';
 
-type BidCalcSaved = NonNullable<CaseFile['bidCalcInputs']>;
+type BidCalcSaved = BidCalcInputs;
 
 export type LoanCompareBidBasis = {
   bidPrice: number;
@@ -60,7 +61,7 @@ export function loanCompareBidFromCase(
   caseFile: CaseFile | null | undefined,
 ): LoanCompareBidBasis | null {
   if (!caseFile) return null;
-  const saved = caseFile.bidCalcInputs;
+  const saved = bidCalcPostFromCase(caseFile);
   const winning =
     caseFile.winningBidWon != null && caseFile.winningBidWon > 0
       ? caseFile.winningBidWon

@@ -26,7 +26,7 @@ export type PublicPage = {
     | 'never';
 };
 
-/** 검색엔진·RSS에 노출할 공개 페이지 */
+/** 검색엔진·RSS에 노출할 공개 페이지 (권리분석 제외·잠금 목차 기준) */
 export const PUBLIC_PAGES: PublicPage[] = [
   {
     path: '/',
@@ -40,15 +40,15 @@ export const PUBLIC_PAGES: PublicPage[] = [
     path: '/a',
     title: '제1장 · 입찰사건',
     description:
-      '입찰 준비 사건을 등록·관리하고, 권리분석·임장·입찰가 계산까지 한 건의 흐름으로 이어갑니다.',
+      '입찰 준비 사건을 등록·관리하고, 임장·입찰가 계산까지 한 건의 흐름으로 이어갑니다.',
     priority: 0.9,
     changeFrequency: 'weekly',
   },
   {
-    path: '/b',
-    title: '제2장 · 권리분석',
+    path: '/d1',
+    title: '제2장 · 임장전 입찰가 계산',
     description:
-      '등기부등본·토지등기·매각물건명세서·현황조사서 위험 요소를 AI 권리분석으로 점검합니다.',
+      '임장 전 가정 매도가와 목표마진으로 입찰 가능가를 미리 역산합니다.',
     priority: 0.8,
     changeFrequency: 'weekly',
   },
@@ -61,10 +61,10 @@ export const PUBLIC_PAGES: PublicPage[] = [
     changeFrequency: 'weekly',
   },
   {
-    path: '/d',
-    title: '제4장 · 입찰가 계산',
+    path: '/d2',
+    title: '제4장 · 임장후 입찰가 계산',
     description:
-      '매도가와 목표마진으로 원단위 입찰가와 세후 예상수익을 역산합니다.',
+      '임장 확정 매도가와 목표마진으로 원단위 입찰가와 세후 예상수익을 역산합니다.',
     priority: 0.8,
     changeFrequency: 'weekly',
   },

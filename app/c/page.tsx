@@ -2,12 +2,15 @@
 
 import Link from 'next/link';
 import { useCallback, useMemo, useState } from 'react';
+import { AdSenseSlot } from '@/components/ads/AdSenseSlot';
 import { FieldBriefingSection } from '@/components/field/FieldBriefingSection';
 import { FieldRouteSection } from '@/components/field/FieldRouteSection';
 import { useCases } from '@/lib/hooks/useCases';
+import { useRightsUnlock } from '@/lib/hooks/useRightsUnlock';
 
 export default function FieldPrepPage() {
   const { cases, activeCase, activeId, setActiveId } = useCases();
+  const { unlocked, chapterMarkLabel } = useRightsUnlock();
   const [focusCaseId, setFocusCaseId] = useState<string | null>(null);
   const [focusOrder, setFocusOrder] = useState<number | null>(null);
   const hasRiskFlags = Boolean(activeCase?.riskFlags?.length);
@@ -29,7 +32,9 @@ export default function FieldPrepPage() {
 
   return (
     <>
-      <div className="chapter-mark">제3장 · 임장 준비</div>
+      <div className="chapter-mark">
+        {chapterMarkLabel('C', '임장 준비')}
+      </div>
       <h1 className="page-title">
         최적의 <em>임장 동선</em>과
         <br />
@@ -39,7 +44,7 @@ export default function FieldPrepPage() {
         동선에서 물건을 고르면 연식·실거래 브리핑이 표시됩니다.
       </p>
 
-      {!hasRiskFlags && activeCase ? (
+      {unlocked && !hasRiskFlags && activeCase ? (
         <div className="banner">
           제2장 권리분석을 아직 하지 않으셨습니다.{' '}
           <Link href="/b">대조체크를 진행</Link>하면 현장 전에 위험 요소를
@@ -47,6 +52,7 @@ export default function FieldPrepPage() {
         </div>
       ) : null}
 
+      <AdSenseSlot slot="4645239749" label="마감일 우선 임장동선 섹션 위" />
       <FieldRouteSection onFocusCase={focusCase} />
       <FieldBriefingSection
         caseFile={briefingCase}

@@ -202,7 +202,7 @@ export function FieldBriefingSection({ caseFile, stopOrder }: Props) {
 
       {briefing?.trades?.length ? (
         <p className="field-hint">
-          <Link href="/d">{ko.fieldBriefing.next}</Link>
+          <Link href="/d2">{ko.fieldBriefing.next}</Link>
         </p>
       ) : null}
     </Section>

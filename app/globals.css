@@ -339,6 +339,11 @@ h1.page-title em {
   padding-top: 0;
 }
 
+.section.section-no-rule {
+  border-top: none;
+  padding-top: 8px;
+}
+
 .section h3 {
   font-family: var(--serif);
   font-size: 16.5px;
@@ -1273,6 +1278,22 @@ textarea:focus {
   border-color: var(--line);
 }
 
+/* 애드센스 — 게재 시에만 상·하 한 줄 여백. 미게재는 컴포넌트가 언마운트 */
+.adsense-slot {
+  display: flow-root;
+  margin-block: 1.25em;
+  clear: both;
+}
+
+.adsense-slot .adsbygoogle {
+  display: block;
+}
+
+.adsense-slot:has(ins.adsbygoogle[data-ad-status='unfilled']) {
+  display: none;
+  margin: 0;
+}
+
 .banner-inline-btn {
   color: var(--brass-deep);
   font-weight: 600;
@@ -2050,6 +2071,50 @@ textarea:focus {
 
 .won-exact-amt {
   font-weight: 600;
+}
+
+/* 임장후: 임장전 입찰가와 다른 금액 */
+.bid-diff-from-pre {
+  color: var(--amber);
+}
+
+input.bid-diff-from-pre,
+.loan-input.bid-diff-from-pre {
+  color: var(--amber);
+  border-color: rgba(196, 107, 26, 0.45);
+}
+
+.bid-diff-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+  margin: 0 0 18px;
+  padding: 12px 14px;
+  border: 1px dashed rgba(196, 107, 26, 0.35);
+  background: var(--amber-soft);
+  font-size: 12.5px;
+  color: var(--ink-soft);
+  line-height: 1.5;
+}
+
+.bid-diff-legend-swatch {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--amber);
+}
+
+.bid-diff-legend-swatch::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 1px;
+  background: var(--amber);
+  flex-shrink: 0;
 }
 
 .risk-note {
@@ -3134,6 +3199,14 @@ table.loan-table td {
   overflow: auto;
   padding: 32px 28px;
   border: 1px solid var(--line);
+}
+
+.rights-unlock-modal {
+  max-width: 360px;
+}
+
+.rights-unlock-error {
+  color: var(--seal) !important;
 }
 
 .modal h3 {

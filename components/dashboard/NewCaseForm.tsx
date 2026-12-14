@@ -55,8 +55,6 @@ export function NewCaseForm({ onClose }: Props) {
   const { createCase, updateCase } = useCases();
   const router = useRouter();
   const [intent, setIntent] = useState<CaseIntent>('pre-bid');
-  const [goalLoan, setGoalLoan] = useState(true);
-  const [goalEviction, setGoalEviction] = useState(true);
   const [winningBid, setWinningBid] = useState('');
   const [lookupNotice, setLookupNotice] = useState('');
   const [courts, setCourts] = useState<CourtOption[]>([]);
@@ -383,23 +381,19 @@ export function NewCaseForm({ onClose }: Props) {
 
   function submitPostWin() {
     setError('');
-    if (!goalLoan && !goalEviction) {
-      setError(ko.caseForm.goalsRequired);
-      return;
-    }
     const name = address.trim();
     if (!name) {
       setError(ko.caseForm.addressRequired);
       return;
     }
     const winningBidWon = parseNumberInput(winningBid);
-    if (goalLoan && !(winningBidWon > 0)) {
+    if (!(winningBidWon > 0)) {
       setError(ko.caseForm.winningBidRequired);
       return;
     }
     const goals: PostWinGoals = {
-      loanCompare: goalLoan,
-      eviction: goalEviction,
+      loanCompare: true,
+      eviction: false,
     };
     const appraisalValue = parseNumberInput(appraisal);
     const minPrice = parseNumberInput(minSalePrice);
@@ -423,12 +417,10 @@ export function NewCaseForm({ onClose }: Props) {
       exclusiveAreaM2,
       bidOutcome: 'won',
       postWinGoals: goals,
-      winningBidWon: goalLoan ? winningBidWon : undefined,
-      bidCalcInputs:
-        goalLoan && winningBidWon > 0
-          ? stubBidCalcFromWinningBid(winningBidWon)
-          : undefined,
-      stage: goalLoan ? 'F' : 'E',
+      winningBidWon,
+      bidCalcInputs: stubBidCalcFromWinningBid(winningBidWon),
+      bidCalcInputsPost: stubBidCalcFromWinningBid(winningBidWon),
+      stage: 'F',
     });
     onClose();
     router.push(postWinLandingHref(goals));
@@ -468,30 +460,6 @@ export function NewCaseForm({ onClose }: Props) {
 
           {intent === 'post-win' ? (
             <div className="field">
-              <span className="field-label">{ko.caseForm.goalsLabel}</span>
-              <div className="case-goals" role="group" aria-label={ko.caseForm.goalsLabel}>
-                <button
-                  type="button"
-                  className={goalLoan ? 'is-active' : undefined}
-                  aria-pressed={goalLoan}
-                  onClick={() =>
-                    setGoalLoan((v) => (v && !goalEviction ? v : !v))
-                  }
-                >
-                  {ko.caseForm.goalLoan}
-                </button>
-                <button
-                  type="button"
-                  className={goalEviction ? 'is-active' : undefined}
-                  aria-pressed={goalEviction}
-                  onClick={() =>
-                    setGoalEviction((v) => (v && !goalLoan ? v : !v))
-                  }
-                >
-                  {ko.caseForm.goalEviction}
-                </button>
-              </div>
-              <p className="field-hint">{ko.caseForm.goalsHint}</p>
               <p className="field-hint">{ko.caseForm.lookupLeadPostWin}</p>
             </div>
           ) : null}
@@ -630,7 +598,7 @@ export function NewCaseForm({ onClose }: Props) {
             <p className="field-hint">{ko.caseForm.lookupLead}</p>
           )}
 
-          {intent === 'post-win' && goalLoan ? (
+          {intent === 'post-win' ? (
             <div className="field">
               <label htmlFor="case-winning-bid">{ko.caseForm.winningBid}</label>
               <input

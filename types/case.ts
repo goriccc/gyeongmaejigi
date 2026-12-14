@@ -209,6 +209,54 @@ export type FieldBriefingInput = {
   entryMatchInputs?: EntryMatchInputs;
 };
 
+export type BidCalcInputs = {
+  sellPrice: number;
+  months: number;
+  loanRate: number;
+  /** 중도상환수수료율 (% 단위, 예: 0.41) */
+  prepayRate?: number;
+  margin: number;
+  /** @deprecated 개랭 비용률 — 저장 호환용, 역산에 미사용 */
+  costRate?: number;
+  /** 미납관리비 (만원) */
+  unpaidMgmtFeeMan?: number;
+  /** 명도비 (만원) */
+  evictionCostMan?: number;
+  /** 농어촌특별세 (만원) */
+  farmTaxMan?: number;
+  /** 수리비 (만원) */
+  repairCostMan?: number;
+  /** 강제집행비 (만원) */
+  forceExecCostMan?: number;
+  /** 기타비용 (만원) — 기본 30 */
+  miscOtherCostMan?: number;
+  /** 공시가격·시가표준액 (원) — 국민주택채권 계산 */
+  officialPrice?: number;
+  /** auto | standard | large — 전용면적 기준 자동 또는 수동 */
+  propertySizeMode?: 'auto' | 'standard' | 'large';
+  /** 입찰가 화면 전용면적 (사건 값과 동기화) */
+  exclusiveAreaM2?: number;
+  /** 건물분 부가세 — direct: 금액 직접, standards: 기준시가 산출 */
+  buildingVatCalcMode?: 'direct' | 'standards';
+  /** 건물분 부가세 (원) — direct 모드 */
+  buildingVatWon?: number;
+  /** @deprecated buildingVatWon 사용. 구버전 만원 저장값 */
+  buildingVatMan?: number;
+  landAreaM2?: number;
+  landUnitPricePerM2?: number;
+  buildingStandardPrice?: number;
+  /** 역산 입찰가(원) — 임장후 값은 대출비교가 그대로 사용 */
+  bidPrice?: number;
+  /** 실질 매도가(원) */
+  effectiveSellPrice?: number;
+  /** 이자·중도상환 제외 상세비용(원) */
+  financeFreeDetailed?: number;
+  /** 국민주택채권 본인부담(원) */
+  housingBondBurden?: number;
+};
+
+export type BidCalcPhase = 'pre' | 'post';
+
 export type CaseFile = {
   id: string;
   name: string;
@@ -250,51 +298,15 @@ export type CaseFile = {
   checklist: ChecklistItem[];
   entryMatchInputs?: EntryMatchInputs;
   entryMatchResult?: EntryMatchResult;
-  bidCalcInputs?: {
-    sellPrice: number;
-    months: number;
-    loanRate: number;
-    /** 중도상환수수료율 (% 단위, 예: 0.41) */
-    prepayRate?: number;
-    margin: number;
-    /** @deprecated 개랭 비용률 — 저장 호환용, 역산에 미사용 */
-    costRate?: number;
-    /** 미납관리비 (만원) */
-    unpaidMgmtFeeMan?: number;
-    /** 명도비 (만원) */
-    evictionCostMan?: number;
-    /** 농어촌특별세 (만원) */
-    farmTaxMan?: number;
-    /** 수리비 (만원) */
-    repairCostMan?: number;
-    /** 강제집행비 (만원) */
-    forceExecCostMan?: number;
-    /** 기타비용 (만원) — 기본 30 */
-    miscOtherCostMan?: number;
-    /** 공시가격·시가표준액 (원) — 국민주택채권 계산 */
-    officialPrice?: number;
-    /** auto | standard | large — 전용면적 기준 자동 또는 수동 */
-    propertySizeMode?: 'auto' | 'standard' | 'large';
-    /** 입찰가 화면 전용면적 (사건 값과 동기화) */
-    exclusiveAreaM2?: number;
-    /** 건물분 부가세 — direct: 금액 직접, standards: 기준시가 산출 */
-    buildingVatCalcMode?: 'direct' | 'standards';
-    /** 건물분 부가세 (원) — direct 모드 */
-    buildingVatWon?: number;
-    /** @deprecated buildingVatWon 사용. 구버전 만원 저장값 */
-    buildingVatMan?: number;
-    landAreaM2?: number;
-    landUnitPricePerM2?: number;
-    buildingStandardPrice?: number;
-    /** 제4장 역산 입찰가(원) — 제5장 대출비교가 이 값을 그대로 사용 */
-    bidPrice?: number;
-    /** 제4장 실질 매도가(원) */
-    effectiveSellPrice?: number;
-    /** 제4장 이자·중도상환 제외 상세비용(원) */
-    financeFreeDetailed?: number;
-    /** 국민주택채권 본인부담(원) */
-    housingBondBurden?: number;
-  };
+  /**
+   * @deprecated 임장후 스냅샷과 동일 — 구버전 호환.
+   * 신규 저장은 bidCalcInputsPost 사용.
+   */
+  bidCalcInputs?: BidCalcInputs;
+  /** 임장전 입찰가 계산 스냅샷 */
+  bidCalcInputsPre?: BidCalcInputs;
+  /** 임장후 입찰가 계산 스냅샷 (대출비교·입찰결과 기준) */
+  bidCalcInputsPost?: BidCalcInputs;
   loanOffers?: LoanOffer[];
   /** 모듈 E LLM 결과 */
   evictionCoach?: EvictionCoachCompare;
@@ -333,5 +345,7 @@ export type CreateCaseInput = {
   bidOutcome?: BidOutcome;
   postWinGoals?: PostWinGoals;
   winningBidWon?: number;
-  bidCalcInputs?: CaseFile['bidCalcInputs'];
+  bidCalcInputs?: BidCalcInputs;
+  bidCalcInputsPre?: BidCalcInputs;
+  bidCalcInputsPost?: BidCalcInputs;
 };

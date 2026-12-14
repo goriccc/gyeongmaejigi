@@ -16,6 +16,7 @@ export interface CaseStore {
 
 function migrateCase(raw: CaseFile): CaseFile {
   const track = raw.track ?? 'bidding';
+  const bidCalcInputsPost = raw.bidCalcInputsPost ?? raw.bidCalcInputs;
   return {
     ...raw,
     track,
@@ -23,6 +24,10 @@ function migrateCase(raw: CaseFile): CaseFile {
     bidOutcome:
       raw.bidOutcome ??
       (raw.stage === 'E' || raw.stage === 'done' ? 'won' : 'pending'),
+    bidCalcInputsPre: raw.bidCalcInputsPre,
+    bidCalcInputsPost,
+    // 구버전 리더 호환 — 임장후와 동기화
+    bidCalcInputs: bidCalcInputsPost ?? raw.bidCalcInputs,
   };
 }
 
@@ -99,7 +104,9 @@ export const localCaseStore: CaseStore = {
         input.bidOutcome ?? (track === 'eviction' || isPostWin ? 'won' : 'pending'),
       postWinGoals: input.postWinGoals,
       winningBidWon: input.winningBidWon,
-      bidCalcInputs: input.bidCalcInputs,
+      bidCalcInputs: input.bidCalcInputsPost ?? input.bidCalcInputs,
+      bidCalcInputsPre: input.bidCalcInputsPre,
+      bidCalcInputsPost: input.bidCalcInputsPost ?? input.bidCalcInputs,
       riskFlags: [],
       checklist: [],
       ...(track === 'bidding' && profile && !isPostWin

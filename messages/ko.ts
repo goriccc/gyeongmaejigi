@@ -5,41 +5,38 @@ export const ko = {
     dashboard: '내 입찰 조건 설정',
     a: '입찰사건',
     b: '권리분석',
+    d1: '임장전 입찰가',
     c: '임장준비',
-    d: '입찰가계산',
+    d2: '임장후 입찰가',
     f: '대출비교',
-    e: '명도코칭',
   },
   rail: {
     index: '사건 진행 목차',
     cover: '내 입찰 조건 설정',
-    ch1: '입찰사건',
-    ch2: '권리분석',
-    ch3: '임장 준비',
-    ch4: '입찰가 계산',
-    ch5: '대출상품 비교',
-    ch6: '명도 코칭',
+    a: '입찰사건',
+    b: '권리분석',
+    d1: '임장전 입찰가',
+    c: '임장 준비',
+    d2: '임장후 입찰가',
+    f: '대출상품 비교',
   },
   dashboard: {
     mark: '제1장 · 입찰사건',
     titleBefore: '입찰 전,',
     titleEm: '한 번 더',
     titleAfter: ' 확인하세요.',
-    lead: '시드머니 확인부터 임장, 입찰가 산정, 명도까지 — 경매 한 건이 끝날 때까지의 전 과정을 잇습니다. 판단은 항상 본인 몫이고, 저희는 놓친 부분을 짚어드립니다.',
+    lead: '시드머니 확인부터 임장, 입찰가 산정까지 — 경매 한 건의 입찰 준비를 잇습니다. 판단은 항상 본인 몫이고, 저희는 놓친 부분을 짚어드립니다.',
     cta: '내 입찰 조건 설정 →',
-    ctaEviction: '명도 코칭만 이용 →',
     nextTask: (label: string) => `다음 할 일: ${label} →`,
     lifecycle: '활성 사건 진행',
     groupThisWeek: '이번 주 입찰',
     groupReviewing: '입찰 준비',
     groupPostWin: '낙찰 후',
-    groupEviction: '명도 진행',
     groupArchived: '종료',
     docket: '전체 사건',
     emptyTitle: '사건이 없습니다',
-    emptyLead: '입찰 준비 또는 명도 코칭만 필요한 경우 새 사건을 추가하세요.',
+    emptyLead: '입찰 준비 사건을 추가해 임장·입찰가 계산을 이어 가세요.',
     addCase: '+ 입찰 사건 추가',
-    addEviction: '+ 명도만 시작',
     deleteCase: '삭제',
     deleteLoanRow: '삭제',
     selectCase: '권리분석',
@@ -84,17 +81,12 @@ export const ko = {
     intentLabel: '이 사건의 상태',
     intentPreBid: '아직 입찰 전',
     intentPostWin: '이미 낙찰받음',
-    goalsLabel: '지금 할 일',
-    goalLoan: '대출상품 비교',
-    goalEviction: '명도 코칭',
-    goalsHint: '하나 이상 선택하세요. 저장 후 해당 화면으로 이동합니다.',
     winningBid: '낙찰가 (원)',
     winningBidPh: '412,000,000',
     pastDatePreBid:
       '매각일이 지났습니다. 「이미 낙찰받음」으로 등록해 주세요.',
     addressRequired: '소재지 또는 별칭을 입력해 주세요.',
-    goalsRequired: '대출상품 비교 또는 명도 코칭을 선택해 주세요.',
-    winningBidRequired: '대출상품 비교를 쓰려면 낙찰가를 입력해 주세요.',
+    winningBidRequired: '낙찰가를 입력해 주세요.',
     submit: '사건 생성',
     cancel: '취소',
   },
@@ -102,22 +94,10 @@ export const ko = {
     title: '입찰 사건 보기',
     close: '닫기',
   },
-  evictionForm: {
-    title: '명도 코칭 시작',
-    name: '물건·별칭',
-    namePh: '동탄 ○○아파트 / A낙찰 건',
-    clientLabel: '의뢰 구분 (선택)',
-    clientLabelPh: '김○○ 의뢰',
-    privacyNote:
-      '타인 명의 물건을 대신 입력하는 경우, 개인정보는 최소화해 주세요.',
-    submit: '명도 코칭 시작',
-    cancel: '취소',
-  },
   contextBar: {
     noCase: '작업 중인 사건 없음',
     switch: '사건 전환',
     trackBidding: '입찰 준비',
-    trackEviction: '명도',
   },
   bidCalc: {
     propertySizeTitle: '물건 규모 (국평 / 대형)',
@@ -179,23 +159,25 @@ export const ko = {
     farmTaxExemptNote: '전용 85㎡ 이하 — 면제',
   },
   loanCompare: {
-    basisTitle: '역산 기준 (제4장)',
-    basisNote: '제4장 입찰가와 같은 값입니다. 입찰가가 바뀌면 이 화면도 따라갑니다.',
-    editInD: '제4장에서 수정 →',
-    needD: '제4장에서 입찰가·매도가를 먼저 계산해 주세요.',
+    basisTitle: (dChapter: number) => `역산 기준 (제${dChapter}장)`,
+    basisNote: (dChapter: number) =>
+      `제${dChapter}장 입찰가와 같은 값입니다. 입찰가가 바뀌면 이 화면도 따라갑니다.`,
+    editInD: (dChapter: number) => `제${dChapter}장에서 수정 →`,
+    needD: (dChapter: number) =>
+      `제${dChapter}장에서 입찰가·매도가를 먼저 계산해 주세요.`,
     tableLocked: '입찰가 계산이 완료되면 비교표가 활성화됩니다.',
     postWinTitle: '낙찰가 기준',
-    postWinNote:
-      '제4장 역산 없이 실제 낙찰가로 비교합니다. 예상 매도가를 넣으면 세후 수익이 계산됩니다.',
+    postWinNote: (dChapter: number) =>
+      `제${dChapter}장 역산 없이 실제 낙찰가로 비교합니다. 예상 매도가를 넣으면 세후 수익이 계산됩니다.`,
     postWinLead:
       '낙찰가와 상담사 조건을 입력하면 LTV·금리·중도상환 기준으로 비교합니다.',
+    leadWithBid: (dChapter: number) =>
+      `명함을 주고받은 대출상담사들의 LTV·금리·중도상환수수료를 입력하면 제${dChapter}장 입찰가 역산 결과 기준 세후 수익으로 자동 정렬됩니다.`,
     winningBid: '낙찰가',
     expectedSell: '예상 매도가',
     months: '보유기간(월)',
     noSellNote:
       '예상 매도가가 없어 낙찰가 기준 대출비용만 반영한 세후 수익입니다.',
-    evictionOnly:
-      '이 사건은 명도 코칭만 선택한 사건입니다.',
   },
   bidOutcome: {
     title: '입찰 결과',
@@ -218,26 +200,13 @@ export const ko = {
     refresh: '다시 조회',
     tradesTitle: '실거래 (같은 단지·유사 면적)',
     loadMore: (n: number) => `더 보기 (${n}건)`,
-    next: '입찰가 계산으로 →',
-  },
-  evictionBanner: {
-    noCase: '사건을 만들면 분석 결과가 저장됩니다. 지금도 대화 분석은 가능합니다.',
-    ready: '대화를 붙여넣어 누적하고, 필요할 때마다 재분석하세요.',
-    biddingPrep:
-      '입찰 준비 중인 사건입니다. 명도 분석은 지금도 가능합니다.',
-    promote: '명도 단계로 전환',
+    next: '임장후 입찰가 계산으로 →',
   },
   common: {
-    activeCount: (bidding: number, eviction: number) => {
-      const parts: string[] = [];
-      if (bidding > 0) parts.push(`입찰 준비 ${bidding}건`);
-      if (eviction > 0) parts.push(`명도 ${eviction}건`);
-      return parts.length ? parts.join(' · ') : '진행중 사건 없음';
-    },
+    activeCount: (bidding: number) =>
+      bidding > 0 ? `입찰 준비 ${bidding}건` : '진행중 사건 없음',
     noActiveCase: '활성 사건 없음 — 계산은 가능하지만 물건별 저장은 되지 않습니다.',
-    promoteToE: '명도 단계로 전환',
     promoteToF: '대출상품 비교',
-    completeEviction: '명도 완료',
     preparing: '준비중',
     loading: '분석 중…',
     copy: '복사',

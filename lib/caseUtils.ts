@@ -43,8 +43,8 @@ export function isAuctionDatePast(iso: string): boolean {
   return dday != null && dday < 0;
 }
 
-export function postWinLandingHref(goals: PostWinGoals): string {
-  return goals.loanCompare ? '/f' : '/e';
+export function postWinLandingHref(_goals?: PostWinGoals): string {
+  return '/f';
 }
 
 export function isArchivedCase(c: CaseFile): boolean {
@@ -84,19 +84,17 @@ export function formatAuctionDateShort(iso: string): string {
 }
 
 export function trackLabel(track: CaseTrack): string {
-  return track === 'eviction' ? '명도' : '입찰 준비';
+  return track === 'eviction' ? '종료' : '입찰 준비';
 }
 
 export function caseBadgeLabel(c: CaseFile): string {
-  if (normalizeCaseTrack(c) === 'eviction') return '명도';
+  if (normalizeCaseTrack(c) === 'eviction') return '종료';
   if (c.stage === 'done') return '완료';
   if (c.bidOutcome === 'lost') return '유찰';
   if (c.bidOutcome === 'skipped') return '입찰 안 함';
   if (c.bidOutcome === 'won') {
     const g = c.postWinGoals;
-    if (g?.loanCompare && g.eviction) return '낙찰 · 대출·명도';
     if (g?.loanCompare) return '낙찰 · 대출';
-    if (g?.eviction) return '낙찰 · 명도';
     return '낙찰';
   }
   if (isArchivedCase(c)) return '기일 경과';
@@ -187,8 +185,6 @@ function caseTaskMetaStats(c: CaseFile): string[] {
   }
   if (c.auctionDate) {
     parts.push(`매각 ${formatAuctionDateShort(c.auctionDate)}`);
-  } else if (normalizeCaseTrack(c) === 'eviction') {
-    parts.push('명도 전용');
   }
   return parts;
 }
@@ -205,86 +201,98 @@ function caseMetaStats(c: CaseFile): string[] {
   }
   if (c.auctionDate) {
     parts.push(`매각 ${formatAuctionDateShort(c.auctionDate)}`);
-  } else if (normalizeCaseTrack(c) === 'eviction') {
-    parts.push('명도 전용');
   }
   return parts;
 }
 
 /** 다음 할 일 — 홈·컨텍스트 바용 */
-export function getNextAction(c: CaseFile): CaseNextAction {
+export function getNextAction(
+  c: CaseFile,
+  options?: { rightsUnlocked?: boolean },
+): CaseNextAction {
   const track = normalizeCaseTrack(c);
+  const rightsUnlocked = options?.rightsUnlocked === true;
 
-  if (c.stage === 'done') {
-    return { href: '/e', label: '명도 기록 보기' };
+  if (c.stage === 'done' || track === 'eviction') {
+    return { href: '/a', label: '입찰사건' };
   }
 
-  if (track === 'eviction') {
-    return { href: '/e', label: '명도 코칭' };
-  }
-
-  if (c.bidOutcome === 'won') {
-    const goals = c.postWinGoals;
-    if (goals) {
-      if (goals.loanCompare && !goals.eviction) {
-        return { href: '/f', label: '대출상품 비교' };
-      }
-      if (!goals.loanCompare && goals.eviction) {
-        return { href: '/e', label: '명도 코칭' };
-      }
-      if (c.stage === 'E') {
-        return { href: '/e', label: '명도 코칭' };
-      }
-      return { href: '/f', label: '대출상품 비교' };
-    }
-    if (c.stage === 'E') {
-      return { href: '/e', label: '명도 코칭' };
-    }
+  if (c.bidOutcome === 'won' || c.stage === 'E' || c.stage === 'F') {
     return { href: '/f', label: '대출상품 비교' };
   }
 
-  if (!c.entryMatchResult) {
-    return { href: '/b', label: '권리분석' };
+  if (rightsUnlocked) {
+    if (!c.entryMatchResult) {
+      return { href: '/b', label: '권리분석' };
+    }
+    if (!c.rightsAnalysis?.analyzedAt && c.riskFlags.length === 0) {
+      return { href: '/b', label: '권리분석' };
+    }
   }
-  if (!c.rightsAnalysis?.analyzedAt && c.riskFlags.length === 0) {
-    return { href: '/b', label: '권리분석' };
+
+  const hasPre =
+    c.bidCalcInputsPre != null && c.bidCalcInputsPre.sellPrice > 0;
+  const hasPost =
+    (c.bidCalcInputsPost ?? c.bidCalcInputs) != null &&
+    (c.bidCalcInputsPost ?? c.bidCalcInputs)!.sellPrice > 0;
+
+  if (!hasPre) {
+    return { href: '/d1', label: '임장전 입찰가' };
   }
+
   if (c.stage === 'B') {
     return { href: '/c', label: '임장 준비' };
   }
-  if (c.stage === 'C') {
-    if (!c.bidCalcInputs) {
-      return { href: '/d', label: '입찰가 계산' };
+
+  if (!hasPost) {
+    if (c.stage === 'C' || c.fieldBriefing) {
+      return { href: '/d2', label: '임장후 입찰가' };
     }
+    if (c.stage === 'A') {
+      return { href: '/c', label: '임장 준비' };
+    }
+    return { href: '/d2', label: '임장후 입찰가' };
   }
-  if (c.stage === 'D' || c.bidCalcInputs) {
+
+  if (c.stage === 'D' || hasPost) {
     if (c.bidOutcome === 'pending' || !c.bidOutcome) {
-      return { href: '/d', label: '입찰가 확인' };
+      return { href: '/d2', label: '임장후 입찰가 확인' };
     }
   }
 
-  if (c.stage === 'F') {
-    return { href: '/f', label: '대출상품 비교' };
+  type FlowChapter = 'A' | 'B' | 'D1' | 'C' | 'D2' | 'F';
+  const order: FlowChapter[] = rightsUnlocked
+    ? ['A', 'B', 'D1', 'C', 'D2', 'F']
+    : ['A', 'D1', 'C', 'D2', 'F'];
+  const rawStage = String(c.stage);
+  let stageKey: FlowChapter = 'A';
+  if (rawStage === 'A' || rawStage === 'B' || rawStage === 'C') {
+    stageKey = rawStage;
+  } else if (rawStage === 'D') {
+    stageKey = 'D2';
+  } else if (rawStage === 'F') {
+    stageKey = 'F';
   }
-
-  const order = ['A', 'B', 'C', 'D', 'F', 'E'] as const;
-  const idx = order.indexOf(c.stage as (typeof order)[number]);
+  if (!rightsUnlocked && stageKey === 'B') stageKey = 'A';
+  if (hasPre && stageKey === 'A') stageKey = 'D1';
+  if (hasPost && (stageKey === 'D1' || stageKey === 'C')) stageKey = 'D2';
+  const idx = Math.max(0, order.indexOf(stageKey));
   const next = order[Math.min(idx + 1, order.length - 1)];
   const hrefMap = {
     A: '/a',
     B: '/b',
+    D1: '/d1',
     C: '/c',
-    D: '/d',
+    D2: '/d2',
     F: '/f',
-    E: '/e',
   } as const;
   const labelMap = {
     A: '입찰사건',
     B: '권리분석',
+    D1: '임장전 입찰가',
     C: '임장 준비',
-    D: '입찰가 계산',
+    D2: '임장후 입찰가',
     F: '대출상품 비교',
-    E: '명도 코칭',
   } as const;
   return { href: hrefMap[next], label: labelMap[next] };
 }
@@ -356,13 +364,16 @@ export function countActiveCases(cases: CaseFile[]): {
   return { bidding, eviction };
 }
 
-export function contextSummary(c: CaseFile): string {
-  const next = getNextAction(c);
+export function contextSummary(
+  c: CaseFile,
+  options?: { rightsUnlocked?: boolean },
+): string {
+  const next = getNextAction(c, options);
   const parts: string[] = [next.label];
   if (c.evictionCoach?.analyzedAt) {
     parts.push('AI 분석 있음');
   }
-  if (c.rightsAnalysis?.analyzedAt) {
+  if (options?.rightsUnlocked === true && c.rightsAnalysis?.analyzedAt) {
     parts.push('권리분석 완료');
   }
   return parts.join(' · ');

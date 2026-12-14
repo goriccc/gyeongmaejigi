@@ -28,12 +28,20 @@ export type BuildingVatSectionState = {
   buildingStandardPrice: string;
 };
 
+type DiffHints = {
+  buildingVat?: boolean;
+  effectiveSell?: boolean;
+  directVatInput?: boolean;
+};
+
 type Props = {
   sellPriceWon: number;
   caseExclusiveAreaM2?: number;
   state: BuildingVatSectionState;
   onChange: (patch: Partial<BuildingVatSectionState>) => void;
   resolvedBuildingVatWon: number;
+  /** 임장전 대비 변경된 금액 강조 */
+  diffHints?: DiffHints;
 };
 
 function parseAreaInput(value: string): number | undefined {
@@ -91,6 +99,7 @@ export function BuildingVatSection({
   state,
   onChange,
   resolvedBuildingVatWon,
+  diffHints,
 }: Props) {
   const [detailOpen, setDetailOpen] = useState(
     state.buildingVatCalcMode === 'standards',
@@ -209,9 +218,13 @@ export function BuildingVatSection({
                   <WonExactLeadDisplay
                     meta={pct(resolvedBuildingVatWon / sellPriceWon)}
                     amount={resolvedBuildingVatWon}
+                    changed={diffHints?.buildingVat}
                   />
                 ) : (
-                  <WonExactAmt amount={resolvedBuildingVatWon} />
+                  <WonExactAmt
+                    amount={resolvedBuildingVatWon}
+                    changed={diffHints?.buildingVat}
+                  />
                 )}
                 {vatVerdict ? (
                   <Badge tone={buildingVatVerdictBadgeTone(vatVerdict)}>
@@ -223,7 +236,10 @@ export function BuildingVatSection({
             <div className="result-row">
               <span>{ko.bidCalc.effectiveSellPrice}</span>
               <span style={{ fontFamily: 'var(--mono)' }}>
-                <WonExactAmt amount={effectiveSell} />
+                <WonExactAmt
+                  amount={effectiveSell}
+                  changed={diffHints?.effectiveSell}
+                />
               </span>
             </div>
           </div>
@@ -264,6 +280,9 @@ export function BuildingVatSection({
                 id="buildingVatWon"
                 type="text"
                 inputMode="numeric"
+                className={
+                  diffHints?.directVatInput ? 'bid-diff-from-pre' : undefined
+                }
                 value={state.buildingVatWon}
                 onChange={(e) => {
                   const n = parseNumberInput(e.target.value);

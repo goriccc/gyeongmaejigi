@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: '제4장 입찰가 계산',
+  title: '입찰가 계산',
   description: '목표마진 기반 입찰가 역산과 비용 상세 계산.',
 };
 

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { ko } from '@/messages/ko';
 import { useCases } from '@/lib/hooks/useCases';
+import { useRightsUnlock } from '@/lib/hooks/useRightsUnlock';
 import {
   caseBadgeLabel,
   caseBadgeTone,
@@ -12,6 +13,7 @@ import {
   contextSummary,
   groupCases,
   isArchivedCase,
+  normalizeCaseTrack,
 } from '@/lib/caseUtils';
 import { Badge } from '@/components/ui/Badge';
 
@@ -19,12 +21,16 @@ export function CaseContextBar() {
   const pathname = usePathname();
   const router = useRouter();
   const { cases, activeCase, activeId, setActiveId, hydrated } = useCases();
+  const { unlocked } = useRightsUnlock();
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
 
   const groups = useMemo(() => groupCases(cases), [cases]);
   const activeCases = useMemo(
-    () => cases.filter((c) => !isArchivedCase(c)),
+    () =>
+      cases.filter(
+        (c) => !isArchivedCase(c) && normalizeCaseTrack(c) !== 'eviction',
+      ),
     [cases],
   );
 
@@ -89,7 +95,8 @@ export function CaseContextBar() {
               {caseBadgeLabel(activeCase)}
             </Badge>
             <span className="ctx-meta">
-              {caseMetaLine(activeCase) || contextSummary(activeCase)}
+              {caseMetaLine(activeCase) ||
+                contextSummary(activeCase, { rightsUnlocked: unlocked })}
             </span>
           </>
         ) : (
@@ -109,7 +116,6 @@ export function CaseContextBar() {
               {renderGroup(ko.dashboard.groupThisWeek, groups.thisWeek)}
               {renderGroup(ko.dashboard.groupReviewing, groups.reviewing)}
               {renderGroup(ko.dashboard.groupPostWin, groups.postWin)}
-              {renderGroup(ko.dashboard.groupEviction, groups.eviction)}
             </>
           )}
           <button
