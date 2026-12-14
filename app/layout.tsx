@@ -47,15 +47,20 @@ const ogImageUrl = `${siteUrl}/og.png`;
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: '경매지기 — 입찰 전, 한 번 더 확인하세요',
+    default: '경매지기 — 입찰 전 셀프 점검, 놓친 건 없나요?',
     template: '%s · 경매지기',
   },
   description:
-    '시드머니 확인부터 권리분석 셀프체크, 임장, 입찰가 역산까지. 경매 입찰 준비를 잇는 이중확인 포털.',
+    '입찰가는 맞는지, 대출은 나오는지. 입찰 조건 설정부터 임장 전후 입찰가, 대출상품 비교까지 단계별로 한 번 더 확인하세요.',
+  icons: {
+    icon: [{ url: '/f.png', type: 'image/png', sizes: '110x110' }],
+    apple: [{ url: '/f.png', type: 'image/png', sizes: '110x110' }],
+    shortcut: '/f.png',
+  },
   openGraph: {
-    title: '경매지기 — 입찰 전, 한 번 더 확인하세요',
+    title: '경매지기 — 입찰 전 셀프 점검, 놓친 건 없나요?',
     description:
-      '판단은 본인 몫, 놓친 부분은 짚어드립니다. 경매 전 과정 이중확인 도구.',
+      '입찰가는 맞는지, 대출은 나오는지. 입찰 조건 설정부터 임장 전후 입찰가, 대출상품 비교까지 단계별로 한 번 더 확인하세요.',
     url: siteUrl,
     siteName: '경매지기',
     locale: 'ko_KR',
@@ -66,16 +71,16 @@ export const metadata: Metadata = {
         secureUrl: ogImageUrl,
         width: 1199,
         height: 630,
-        alt: '경매지기 — 입찰 전, 한 번 더 확인하세요',
+        alt: '경매지기 — 입찰 전 셀프 점검, 놓친 건 없나요?',
         type: 'image/png',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: '경매지기 — 입찰 전, 한 번 더 확인하세요',
+    title: '경매지기 — 입찰 전 셀프 점검, 놓친 건 없나요?',
     description:
-      '판단은 본인 몫, 놓친 부분은 짚어드립니다. 경매 전 과정 이중확인 도구.',
+      '입찰가는 맞는지, 대출은 나오는지. 입찰 조건 설정부터 임장 전후 입찰가, 대출상품 비교까지 단계별로 한 번 더 확인하세요.',
     images: [ogImageUrl],
   },
   robots: {

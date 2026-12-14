@@ -818,14 +818,14 @@ export function BidCalcScreen({ phase }: { phase: BidCalcPhase }) {
         {chapterMarkLabel(chapter, phaseTitle)}
       </div>
       <h1 className="page-title">
-        목표수익률로
+        {phase === 'pre' ? '임장전' : '임장후'} 목표수익률로
         <br />
         입찰가를 <em>역산</em>합니다.
       </h1>
       <p className="page-sub">
         {phase === 'pre'
           ? '임장 전 가정 매도가와 목표마진으로 입찰 가능가를 미리 역산합니다. 임장 후 화면에서 따로 확정할 수 있습니다.'
-          : '예측이 아니라 계산입니다. 임장으로 확인한 매도가와 목표마진을 넣으면 원단위 입찰가와 세후 예상수익이 나옵니다.'}
+          : '임장으로 확인한 매도가와 목표마진으로 원단위 입찰가와 세후 예상수익을 확정합니다.'}
       </p>
 
       {!activeCase ? (
@@ -1209,7 +1209,11 @@ export function BidCalcScreen({ phase }: { phase: BidCalcPhase }) {
       </Section>
 
       <ResultPanel
-        mark="역산 결과 (실시간 계산)"
+        mark={
+          phase === 'pre'
+            ? '임장전 역산 결과 (실시간)'
+            : '임장후 역산 결과 (실시간)'
+        }
         figure={
           <>
             입찰가 :{' '}

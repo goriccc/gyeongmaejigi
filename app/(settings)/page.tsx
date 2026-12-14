@@ -513,13 +513,13 @@ export default function EntryMatchPage() {
     <>
       <div className="chapter-mark">내 입찰 조건 설정</div>
       <h1 className="page-title">
-        지금, <em>얼마까지</em>
+        내 조건으로
         <br />
-        입찰할 수 있나요?
+        <em>얼마까지</em> 입찰할 수 있나요?
       </h1>
       <p className="page-sub">
-        시드머니와 주택수를 넣으면 취득세 중과·LTV를 반영한 실투자 가능 범위를
-        계산합니다. 특정 지역이나 물건을 추천하지 않습니다.
+        시드머니·주택수·소득을 넣으면 취득세·LTV·DSR을 반영한 실투자 가능
+        범위를 계산합니다. 특정 지역이나 물건을 추천하지 않습니다.
       </p>
 
       {!activeCase ? (

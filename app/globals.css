@@ -654,28 +654,12 @@ textarea:focus {
   margin-bottom: 22px;
 }
 
-.cover h1 {
-  font-family: var(--serif);
-  font-size: 52px;
-  font-weight: 600;
-  line-height: 1.22;
-  letter-spacing: -0.02em;
-  margin: 0 0 22px;
-  max-width: 11ch;
+.cover h1.page-title {
+  margin-bottom: 22px;
 }
 
-.cover h1 em {
-  font-style: italic;
-  font-weight: 500;
-  color: var(--brass-deep);
-}
-
-.cover p {
-  font-size: 15px;
-  color: var(--slate);
-  line-height: 1.85;
-  max-width: 50ch;
-  margin: 0 0 30px;
+.cover p.page-sub {
+  margin-bottom: 30px;
 }
 
 .cover-rule {
@@ -3703,11 +3687,6 @@ table.loan-table td {
   .calc-layout {
     grid-template-columns: 1fr;
     gap: 22px;
-  }
-
-  .cover h1 {
-    font-size: 34px;
-    max-width: 100%;
   }
 
   .lc-row {

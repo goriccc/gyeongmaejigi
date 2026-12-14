@@ -36,12 +36,12 @@ export default function FieldPrepPage() {
         {chapterMarkLabel('C', '임장 준비')}
       </div>
       <h1 className="page-title">
-        최적의 <em>임장 동선</em>과
+        임장 동선을 짜고
         <br />
-        물건 <em>브리핑</em>
+        물건 <em>브리핑</em>을 확인합니다.
       </h1>
       <p className="page-sub">
-        동선에서 물건을 고르면 연식·실거래 브리핑이 표시됩니다.
+        마감일·동선을 본 뒤 물건을 고르면 연식·실거래 브리핑이 표시됩니다.
       </p>
 
       {unlocked && !hasRiskFlags && activeCase ? (

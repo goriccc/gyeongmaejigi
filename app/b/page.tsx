@@ -193,9 +193,9 @@ export default function RightsAnalysisPage() {
       {unlockHydrated && unlocked ? (
         <>
       <h1 className="page-title">
-        이미 분석하셨어도,
+        권리분석 문서를 올리고
         <br />
-        <em>한 번 더</em> 보세요.
+        <em>한 번 더</em> 대조합니다.
       </h1>
       <p className="page-sub">
         등기부등본·토지등기·매각물건명세서·현황조사서를 올리면 AI가 8개 필수

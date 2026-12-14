@@ -197,9 +197,9 @@ export default function LoanComparePage() {
         {chapterMarkLabel('F', '대출상품 비교')}
       </div>
       <h1 className="page-title">
-        낙찰 후 받은
+        받은 <em>대출 조건</em>을
         <br />
-        <em>대출 조건</em>을 비교합니다.
+        비교합니다.
       </h1>
       <p className="page-sub">
         {postWinLoan

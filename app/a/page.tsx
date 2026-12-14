@@ -145,14 +145,14 @@ export default function DashboardPage() {
     <>
       <div className="cover">
         <div className="chapter-mark">{ko.dashboard.mark}</div>
-        <h1>
+        <h1 className="page-title">
           {ko.dashboard.titleBefore}
           <br />
           <em>{ko.dashboard.titleEm}</em>
           {ko.dashboard.titleAfter}
         </h1>
         <div className="cover-rule" />
-        <p>{ko.dashboard.lead}</p>
+        <p className="page-sub">{ko.dashboard.lead}</p>
         <div className="cover-actions">
           {primaryTask ? (
             <button
