@@ -38,11 +38,13 @@ export function AdSenseSlot({ slot, label }: Props) {
   }, [slot]);
 
   useEffect(() => {
-    const el = insRef.current;
-    if (!el) return;
+    const target = insRef.current;
+    if (!target) return;
 
     function syncStatus() {
-      const status = el.getAttribute('data-ad-status');
+      const node = insRef.current;
+      if (!node) return;
+      const status = node.getAttribute('data-ad-status');
       if (status === 'unfilled') {
         setUnfilled(true);
         return;
@@ -54,14 +56,15 @@ export function AdSenseSlot({ slot, label }: Props) {
 
     syncStatus();
     const observer = new MutationObserver(syncStatus);
-    observer.observe(el, {
+    observer.observe(target, {
       attributes: true,
       attributeFilter: ['data-ad-status', 'data-adsbygoogle-status'],
     });
 
     // 미응답·차단 시 빈 여백이 남지 않도록 접기
     const timer = window.setTimeout(() => {
-      if (el.getAttribute('data-ad-status') !== 'filled') {
+      const node = insRef.current;
+      if (!node || node.getAttribute('data-ad-status') !== 'filled') {
         setUnfilled(true);
       }
     }, 5000);
