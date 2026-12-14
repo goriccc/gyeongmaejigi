@@ -3,6 +3,9 @@
 import { useEffect, useRef, useState } from 'react';
 
 const ADSENSE_CLIENT = 'ca-pub-3698932552006269';
+/** AdSense 응답이 느릴 수 있어, 빈 슬롯만 늦게 접음 */
+const EMPTY_COLLAPSE_MS = 20_000;
+const EMPTY_MIN_HEIGHT_PX = 40;
 
 declare global {
   interface Window {
@@ -18,7 +21,8 @@ type Props = {
 
 /**
  * 애드센스 유닛. 스크립트는 root layout에서 1회 로드.
- * 게재 시 상·하 여백 유지, 미게재(unfilled)면 슬롯 자체를 숨겨 빈 간격이 남지 않음.
+ * data-ad-status=unfilled 이거나, 오래도록 높이 없는 빈 슬롯만 숨김.
+ * (늦게 채워지는 광고를 타임아웃으로 지우지 않음)
  */
 export function AdSenseSlot({ slot, label }: Props) {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -45,12 +49,9 @@ export function AdSenseSlot({ slot, label }: Props) {
       const node = insRef.current;
       if (!node) return;
       const status = node.getAttribute('data-ad-status');
+      // 애드센스가 명시적으로 미게재할 때만 즉시 접기
       if (status === 'unfilled') {
         setUnfilled(true);
-        return;
-      }
-      if (status === 'filled') {
-        setUnfilled(false);
       }
     }
 
@@ -61,13 +62,24 @@ export function AdSenseSlot({ slot, label }: Props) {
       attributeFilter: ['data-ad-status', 'data-adsbygoogle-status'],
     });
 
-    // 미응답·차단 시 빈 여백이 남지 않도록 접기
+    // 차단·무응답으로 빈 칸만 남는 경우: 오래 기다린 뒤 높이 없으면 접기
     const timer = window.setTimeout(() => {
       const node = insRef.current;
-      if (!node || node.getAttribute('data-ad-status') !== 'filled') {
+      const root = rootRef.current;
+      if (!node || !root) {
+        setUnfilled(true);
+        return;
+      }
+      if (node.getAttribute('data-ad-status') === 'filled') return;
+      if (node.getAttribute('data-ad-status') === 'unfilled') {
+        setUnfilled(true);
+        return;
+      }
+      const height = Math.max(root.offsetHeight, node.offsetHeight);
+      if (height < EMPTY_MIN_HEIGHT_PX) {
         setUnfilled(true);
       }
-    }, 5000);
+    }, EMPTY_COLLAPSE_MS);
 
     return () => {
       observer.disconnect();
