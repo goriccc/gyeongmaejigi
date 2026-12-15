@@ -120,7 +120,7 @@ export function calcCostItems(
     taxDeduction > 0
       ? `생애최초 감면 ${Math.round(taxDeduction / 10_000)}만원 반영`
       : houseCount >= 2
-        ? `다주택 중과 ${(taxRate * 100).toFixed(0)}% (제1장 주택수·규제 반영)`
+        ? `다주택 중과 ${(taxRate * 100).toFixed(0)}% (입찰 조건 주택수·규제 반영)`
         : houseCount === 1 && regZone === 'adjusted'
           ? `규제지역 1주택 ${(taxRate * 100).toFixed(0)}%`
           : '낙찰가 구간별 누진 (6억 이하 1% · 6~9억 구간 1~3% · 9억 초과 3%)';
@@ -173,7 +173,7 @@ export function calcCostItems(
     {
       key: 'interest',
       name: '금융비용 (경락대출 이자)',
-      note: '제1장 LTV 기준 대출원금 × 이자율 × 보유개월 — 위 대출이자율 슬라이더에 연동',
+      note: '입찰 조건 LTV·방공제 기준 대출원금 × 이자율 × 보유개월 — 위 대출이자율 슬라이더에 연동',
       amount: interestCost,
       rate: loanRate,
       kind: 'required',

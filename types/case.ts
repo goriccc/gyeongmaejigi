@@ -151,6 +151,16 @@ export type EntryMatchInputs = {
   dsrRepaymentMethod?: 'equalPrincipal' | 'equalPayment';
   /** 거치기간(개월) — DSR 총상환평균. 기본 12 */
   graceMonths?: number;
+  /** 방공제(소액임차 최우선변제) 지역 구분 */
+  roomDeductionZone?:
+    | '서울'
+    | '과밀억제권역등'
+    | '광역시등'
+    | '그밖의지역';
+  /** MCI/MCG 가입 예정 — true면 방공제 0 */
+  mciMcg?: boolean;
+  /** 방공제 금액(원). 미저장 시 지역 기본값 */
+  roomDeductionWon?: number;
 };
 
 export type EntryMatchResult = {
@@ -172,6 +182,10 @@ export type EntryMatchResult = {
    * 스트레스 모드 none이면 약정금리 기준 DSR.
    */
   stressDsrRatio?: number;
+  /** 실제 차감된 방공제(원). MCI/MCG면 0 */
+  roomDeductionWon?: number;
+  /** MCI/MCG 가입 가정 여부 */
+  mciMcg?: boolean;
 };
 
 export type FieldBriefingTrade = {

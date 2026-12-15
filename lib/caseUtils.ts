@@ -221,10 +221,11 @@ export function getNextAction(
     return { href: '/f', label: '대출상품 비교' };
   }
 
+  if (!c.entryMatchResult) {
+    return { href: '/', label: '내 입찰 조건 설정' };
+  }
+
   if (rightsUnlocked) {
-    if (!c.entryMatchResult) {
-      return { href: '/b', label: '권리분석' };
-    }
     if (!c.rightsAnalysis?.analyzedAt && c.riskFlags.length === 0) {
       return { href: '/b', label: '권리분석' };
     }

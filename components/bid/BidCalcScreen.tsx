@@ -466,9 +466,9 @@ export function BidCalcScreen({ phase }: { phase: BidCalcPhase }) {
   );
 
   const entryInputs = useMemo((): EntryMatchInputs | null => {
-    if (activeCase?.entryMatchInputs) return activeCase.entryMatchInputs;
-    return loadEntryProfile()?.inputs ?? null;
-  }, [activeCase?.entryMatchInputs]);
+    // 글로벌 프로필 우선 — 설정 화면과 입찰가 가정 일치
+    return loadEntryProfile()?.inputs ?? activeCase?.entryMatchInputs ?? null;
+  }, [activeCase?.entryMatchInputs, activeCase?.id]);
 
   const entryProfileConfigured = entryInputs != null;
 
@@ -1068,7 +1068,7 @@ export function BidCalcScreen({ phase }: { phase: BidCalcPhase }) {
               <span>8.00%</span>
             </div>
             <p className="field-hint">
-              제1장의 신용등급은 추정치였습니다. 여기서는 실제 받은(또는 예상)
+              입찰 조건의 신용등급은 추정치였습니다. 여기서는 실제 받은(또는 예상)
               대출조건을 입력하세요.
             </p>
           </div>

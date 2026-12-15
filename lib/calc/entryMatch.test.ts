@@ -16,8 +16,10 @@ import {
   baseLTV,
   loanAmountCap,
   ltvCap,
+  regulatoryLtvCeiling,
 } from './ltv';
 import { regionStatus, regionInvestPossible, regionInvestTitleLabels } from '@/data/regulatedRegions';
+import { roomDeductionWonFromZone } from '@/data/smallTenantPriority';
 
 describe('baseLTV / applyLtvWithCredit', () => {
   it('주택수별 기준 LTV', () => {
@@ -26,9 +28,61 @@ describe('baseLTV / applyLtvWithCredit', () => {
     expect(baseLTV(2)).toBe(0.4);
   });
 
-  it('신용 보정 후 클램프', () => {
+  it('신용 보정 후 클램프 (원시 헬퍼)', () => {
     expect(applyLtvWithCredit(0, 0.05)).toBe(0.75);
     expect(applyLtvWithCredit(2, -0.05)).toBeCloseTo(0.35);
+  });
+});
+
+describe('applyLtvWithPolicy — 신용은 규제 상한 안에서만', () => {
+  it('수도권 무주택 비규제: 우수여도 70% 초과 불가', () => {
+    expect(
+      applyLtvWithPolicy(0, 0.05, true, 'none', false, false, 0.5, false, false),
+    ).toBe(0.7);
+    expect(
+      applyLtvWithPolicy(0, 0, true, 'none', false, false, 0.5, false, false),
+    ).toBe(0.7);
+    expect(
+      applyLtvWithPolicy(0, -0.05, true, 'none', false, false, 0.5, false, false),
+    ).toBeCloseTo(0.65);
+  });
+
+  it('규제 상한 40%에서 우수 불가·주의 감액', () => {
+    expect(
+      applyLtvWithPolicy(
+        0,
+        0.05,
+        true,
+        'adjusted',
+        false,
+        false,
+        0.5,
+        false,
+        false,
+      ),
+    ).toBe(0.4);
+    expect(
+      applyLtvWithPolicy(
+        0,
+        -0.05,
+        true,
+        'adjusted',
+        false,
+        false,
+        0.5,
+        false,
+        false,
+      ),
+    ).toBeCloseTo(0.35);
+  });
+
+  it('규제 LTV 0이면 신용과 무관하게 0', () => {
+    expect(
+      applyLtvWithPolicy(1, 0.05, true, 'none', false, false, 0.5, false, false),
+    ).toBe(0);
+    expect(
+      regulatoryLtvCeiling(1, true, 'none', false, false, 0.5, false, false),
+    ).toBe(0);
   });
 });
 
@@ -249,8 +303,9 @@ describe('calcEntryMatch', () => {
       sudogwon: true,
       dispositionPlanned: true,
       regZone: 'none',
+      mciMcg: true,
     });
-    expect(result.ltvApplied).toBe(0.6);
+    expect(result.ltvApplied).toBe(0.7);
     expect(result.loanBadge).toBe('처분조건부 · 무주택자 기준 적용');
     expect(result.taxRate).toBeCloseTo(0.01);
   });
@@ -306,9 +361,108 @@ describe('calcEntryMatch', () => {
       stressMode: 'policy',
       graceMonths: 12,
       dsrRepaymentMethod: 'equalPrincipal',
+      mciMcg: true,
     });
     expect(result.binding).toBe('DSR');
     expect(result.stressDsrRatio).toBeLessThan(0.5);
     expect(result.stressDsrRatio).toBeGreaterThan(0.35);
+  });
+
+  it('기본값·과밀억제권역 방공제 4,800만원 → 입찰 상한 하락', () => {
+    const withDeduction = calcEntryMatch({
+      seedMoney: 100_000_000,
+      houseCount: 0,
+      creditState: '보통',
+      annualIncome: 50_000_000,
+      dsrRate: 0.5,
+      sudogwon: true,
+      regZone: 'none',
+      roomDeductionZone: '과밀억제권역등',
+      mciMcg: false,
+      roomDeductionWon: roomDeductionWonFromZone('과밀억제권역등'),
+      graceMonths: 12,
+      dsrRepaymentMethod: 'equalPrincipal',
+      contractRate: 0.058,
+      stressMode: 'policy',
+    });
+    const noDeduction = calcEntryMatch({
+      seedMoney: 100_000_000,
+      houseCount: 0,
+      creditState: '보통',
+      annualIncome: 50_000_000,
+      dsrRate: 0.5,
+      sudogwon: true,
+      regZone: 'none',
+      mciMcg: true,
+      graceMonths: 12,
+      dsrRepaymentMethod: 'equalPrincipal',
+      contractRate: 0.058,
+      stressMode: 'policy',
+    });
+    expect(withDeduction.roomDeductionWon).toBe(48_000_000);
+    expect(withDeduction.binding).toBe('LTV');
+    expect(withDeduction.bidCapacity).toBeLessThan(noDeduction.bidCapacity);
+    expect(withDeduction.loanCapacity).toBeLessThan(noDeduction.loanCapacity);
+    expect(Math.round(noDeduction.bidCapacity / 10_000)).toBe(31_290);
+  });
+
+  it('MCI/MCG면 방공제 0·입찰 상한 복원', () => {
+    const result = calcEntryMatch({
+      seedMoney: 100_000_000,
+      houseCount: 0,
+      creditState: '보통',
+      annualIncome: 50_000_000,
+      dsrRate: 0.5,
+      sudogwon: true,
+      regZone: 'none',
+      roomDeductionZone: '과밀억제권역등',
+      roomDeductionWon: 48_000_000,
+      mciMcg: true,
+      graceMonths: 12,
+      dsrRepaymentMethod: 'equalPrincipal',
+      contractRate: 0.058,
+      stressMode: 'policy',
+    });
+    expect(result.mciMcg).toBe(true);
+    expect(result.roomDeductionWon).toBe(0);
+    expect(Math.round(result.bidCapacity / 10_000)).toBe(31_290);
+  });
+
+  it('방공제 지역별 테이블 금액', () => {
+    expect(roomDeductionWonFromZone('서울')).toBe(55_000_000);
+    expect(roomDeductionWonFromZone('과밀억제권역등')).toBe(48_000_000);
+    expect(roomDeductionWonFromZone('광역시등')).toBe(28_000_000);
+    expect(roomDeductionWonFromZone('그밖의지역')).toBe(25_000_000);
+  });
+
+  it('신용 우수여도 적용 LTV 70% 초과 불가', () => {
+    const result = calcEntryMatch({
+      seedMoney: 100_000_000,
+      houseCount: 0,
+      creditState: '우수',
+      annualIncome: 50_000_000,
+      dsrRate: 0.5,
+      sudogwon: true,
+      regZone: 'none',
+      mciMcg: true,
+    });
+    expect(result.ltvApplied).toBe(0.7);
+  });
+
+  it('1주택·수도권 → 신용·방공제와 무관하게 대출 0', () => {
+    const result = calcEntryMatch({
+      seedMoney: 100_000_000,
+      houseCount: 1,
+      creditState: '우수',
+      annualIncome: 50_000_000,
+      dsrRate: 0.5,
+      sudogwon: true,
+      regZone: 'none',
+      roomDeductionZone: '서울',
+      mciMcg: false,
+      roomDeductionWon: 55_000_000,
+    });
+    expect(result.ltvApplied).toBe(0);
+    expect(result.loanCapacity).toBe(0);
   });
 });

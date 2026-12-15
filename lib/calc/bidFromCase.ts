@@ -56,7 +56,7 @@ function hasBidSnapshot(saved: BidCalcSaved): boolean {
   );
 }
 
-/** 제5장용 — 낙찰가 또는 제4장 저장값을 사용합니다. */
+/** 대출비교용 — 낙찰가 또는 임장후 입찰가 저장값을 사용합니다. */
 export function loanCompareBidFromCase(
   caseFile: CaseFile | null | undefined,
 ): LoanCompareBidBasis | null {

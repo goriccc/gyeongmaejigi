@@ -45,7 +45,7 @@ export type ConvergeBidParams = {
   housingBond?: HousingBondCostInput | null;
   brokerFeeRegion?: CalcBrokerFeeOptions;
   maxIterations?: number;
-  /** 제1장 입찰 조건 — 미전달 시 무주택·LTV 70% 가정 */
+  /** 입찰 조건 — 미전달 시 무주택·LTV 70% 가정 */
   entryInputs?: Partial<EntryMatchInputs> | null;
 };
 

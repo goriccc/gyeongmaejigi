@@ -19,6 +19,12 @@ import {
   type StressDsrMode,
 } from './dsr';
 import {
+  defaultRoomDeductionZone,
+  isRoomDeductionZone,
+  roomDeductionWonFromZone,
+  type RoomDeductionZone,
+} from '@/data/smallTenantPriority';
+import {
   applyLtvWithPolicy,
   CREDIT_MAP,
   loanAmountCap,
@@ -60,6 +66,12 @@ export type EntryMatchInput = {
   dsrRepaymentMethod?: DsrRepaymentMethod;
   /** 거치기간(개월) — DSR 총상환평균 산정용. 기본 12 */
   graceMonths?: number;
+  /** 방공제 지역. 미입력 시 권역 기본값 */
+  roomDeductionZone?: RoomDeductionZone;
+  /** MCI/MCG 가입 예정 */
+  mciMcg?: boolean;
+  /** 방공제 금액(원). MCI면 무시. 미입력 시 지역 테이블 */
+  roomDeductionWon?: number;
 };
 
 export type EntryMatchResult = {
@@ -102,6 +114,9 @@ export type EntryMatchResult = {
    * stressMode none이면 약정금리 기준. 기존부채가 있으면 목표 DSR%보다 낮을 수 있음.
    */
   stressDsrRatio: number;
+  /** 실제 차감 방공제(원). MCI/MCG면 0 */
+  roomDeductionWon: number;
+  mciMcg: boolean;
 };
 
 /**
@@ -253,6 +268,22 @@ export function calcEntryMatch(input: EntryMatchInput): EntryMatchResult {
     realDemand,
   );
 
+  const mciMcg = Boolean(input.mciMcg);
+  const roomZone: RoomDeductionZone = isRoomDeductionZone(
+    input.roomDeductionZone,
+  )
+    ? input.roomDeductionZone
+    : defaultRoomDeductionZone(sudogwon);
+  const roomDeductionWon = mciMcg
+    ? 0
+    : Math.max(
+        0,
+        input.roomDeductionWon != null &&
+          Number.isFinite(input.roomDeductionWon)
+          ? input.roomDeductionWon
+          : roomDeductionWonFromZone(roomZone),
+      );
+
   const fixedCost = ENTRY_FIXED_COST;
   const taxOpts = [
     houseCount,
@@ -261,26 +292,44 @@ export function calcEntryMatch(input: EntryMatchInput): EntryMatchResult {
     dispositionPlanned,
   ] as const;
 
-  let priceByLTV =
-    ltv <= 0
-      ? Math.max(0, (seedMoney - fixedCost) / (1 + 0.01))
-      : (seedMoney - fixedCost) / (1 - ltv + 0.01);
-  for (let i = 0; i < 8; i++) {
-    const rate = acquisitionTaxRate(priceByLTV, ...taxOpts);
-    priceByLTV =
-      ltv <= 0
-        ? (seedMoney - fixedCost) / (1 + rate)
-        : (seedMoney - fixedCost) / (1 - ltv + rate);
+  /** LTV 기준 대출 = max(0, 담보×LTV − 방공제) 일 때 역산 낙찰가 */
+  let priceByLTV: number;
+  let loanByLTV: number;
+  if (ltv <= 0) {
+    priceByLTV = Math.max(0, (seedMoney - fixedCost) / (1 + 0.01));
+    for (let i = 0; i < 8; i++) {
+      const rate = acquisitionTaxRate(priceByLTV, ...taxOpts);
+      priceByLTV = (seedMoney - fixedCost) / (1 + rate);
+    }
+    priceByLTV = Math.max(0, priceByLTV);
+    loanByLTV = 0;
+  } else {
+    priceByLTV = (seedMoney - fixedCost - roomDeductionWon) / (1 - ltv + 0.01);
+    for (let i = 0; i < 8; i++) {
+      const rate = acquisitionTaxRate(priceByLTV, ...taxOpts);
+      priceByLTV =
+        (seedMoney - fixedCost - roomDeductionWon) / (1 - ltv + rate);
+    }
+    priceByLTV = Math.max(0, priceByLTV);
+    loanByLTV = Math.max(0, priceByLTV * ltv - roomDeductionWon);
+    if (loanByLTV <= 0 && roomDeductionWon > 0) {
+      priceByLTV = Math.max(0, (seedMoney - fixedCost) / (1 + 0.01));
+      for (let i = 0; i < 8; i++) {
+        const rate = acquisitionTaxRate(priceByLTV, ...taxOpts);
+        priceByLTV = (seedMoney - fixedCost) / (1 + rate);
+      }
+      priceByLTV = Math.max(0, priceByLTV);
+      loanByLTV = Math.max(0, priceByLTV * ltv - roomDeductionWon);
+    }
   }
-  priceByLTV = Math.max(0, priceByLTV);
 
   let price: number;
   let loanAmt: number;
   let binding: BindingConstraint;
 
-  if (priceByLTV * ltv <= dsrCapacity) {
+  if (loanByLTV <= dsrCapacity) {
     price = priceByLTV;
-    loanAmt = price * ltv;
+    loanAmt = loanByLTV;
     binding = 'LTV';
   } else {
     let priceByDSR = seedMoney + dsrCapacity - fixedCost;
@@ -377,5 +426,7 @@ export function calcEntryMatch(input: EntryMatchInput): EntryMatchResult {
     dsrRepaymentMethod,
     graceMonths,
     stressDsrRatio: stressDsrRatioValue,
+    roomDeductionWon,
+    mciMcg,
   };
 }

@@ -46,7 +46,7 @@ export default function FieldPrepPage() {
 
       {unlocked && !hasRiskFlags && activeCase ? (
         <div className="banner">
-          제2장 권리분석을 아직 하지 않으셨습니다.{' '}
+          권리분석을 아직 하지 않으셨습니다.{' '}
           <Link href="/b">대조체크를 진행</Link>하면 현장 전에 위험 요소를
           먼저 짚어둘 수 있습니다.
         </div>

@@ -89,4 +89,27 @@ describe('convergeBid + bidPolicy', () => {
     const bid = 2_000_000_000;
     expect(loanPrincipalAtBid(bid, policy)).toBe(400_000_000);
   });
+
+  it('loanPrincipalAtBid — 방공제 차감', () => {
+    const policy = resolveBidPolicy({
+      houseCount: 0,
+      sudogwon: true,
+      creditState: '보통',
+      mciMcg: false,
+      roomDeductionWon: 48_000_000,
+    });
+    const bid = 500_000_000;
+    // 500M × 70% − 48M = 302M (DSR 없음)
+    expect(loanPrincipalAtBid(bid, policy)).toBe(302_000_000);
+  });
+
+  it('loanPrincipalAtBid — MCI면 방공제 0', () => {
+    const policy = resolveBidPolicy({
+      houseCount: 0,
+      sudogwon: true,
+      mciMcg: true,
+      roomDeductionWon: 48_000_000,
+    });
+    expect(loanPrincipalAtBid(500_000_000, policy)).toBe(350_000_000);
+  });
 });

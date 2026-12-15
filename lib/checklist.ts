@@ -30,15 +30,15 @@ export function checklistFromRiskFlags(flags: RiskFlag[]): ChecklistItem[] {
         {
           id: `risk-daehang-office-${flag.label}`,
           label: '관리사무소 방문해 실거주자·세대원수 확인',
-          source: `제2장 · "${flag.label}" 항목에서 생성됨`,
+          source: `권리분석 · "${flag.label}" 항목에서 생성됨`,
           checked: false,
         },
         {
           id: `risk-daehang-mail-${flag.label}`,
           label: '우편함·전입 흔적 육안 확인',
           source: flag.note.includes('폐문')
-            ? '제2장 · "폐문부재" 항목에서 생성됨'
-            : `제2장 · "${flag.label}" 항목에서 생성됨`,
+            ? '권리분석 · "폐문부재" 항목에서 생성됨'
+            : `권리분석 · "${flag.label}" 항목에서 생성됨`,
           checked: false,
         },
       );
@@ -48,7 +48,7 @@ export function checklistFromRiskFlags(flags: RiskFlag[]): ChecklistItem[] {
     items.push({
       id: `risk-${flag.label}`,
       label: `${flag.label} 현장 재확인`,
-      source: `제2장 · "${flag.label}" 항목에서 생성됨`,
+      source: `권리분석 · "${flag.label}" 항목에서 생성됨`,
       checked: false,
     });
   }

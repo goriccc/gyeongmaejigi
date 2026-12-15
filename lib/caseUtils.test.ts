@@ -78,8 +78,23 @@ describe('groupCases / post-win', () => {
 });
 
 describe('getNextAction rights unlock', () => {
-  it('잠금 시 임장전 입찰가로, 해제 시 권리분석으로 보낸다', () => {
+  it('입찰 조건 미설정이면 설정으로 보낸다', () => {
     const c = mockCase({ stage: 'A' });
+    expect(getNextAction(c, { rightsUnlocked: false })).toEqual({
+      href: '/',
+      label: '내 입찰 조건 설정',
+    });
+    expect(getNextAction(c, { rightsUnlocked: true })).toEqual({
+      href: '/',
+      label: '내 입찰 조건 설정',
+    });
+  });
+
+  it('조건 설정·잠금 시 임장전, 해제 시 권리분석으로 보낸다', () => {
+    const c = mockCase({
+      stage: 'A',
+      entryMatchResult: { bidCapacity: 100, ltvApplied: 0.7, dsrCapacity: 0 },
+    });
     expect(getNextAction(c, { rightsUnlocked: false })).toEqual({
       href: '/d1',
       label: '임장전 입찰가',
@@ -90,6 +105,7 @@ describe('getNextAction rights unlock', () => {
   it('임장전 저장 후 임장 준비로 보낸다', () => {
     const c = mockCase({
       stage: 'A',
+      entryMatchResult: { bidCapacity: 100, ltvApplied: 0.7, dsrCapacity: 0 },
       bidCalcInputsPre: {
         sellPrice: 500_000_000,
         months: 6,

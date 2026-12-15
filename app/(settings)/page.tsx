@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Section } from '@/components/ui/Section';
 import { Disclaimer } from '@/components/ui/Disclaimer';
 import { RepaymentMethodGuideModal } from '@/components/ui/RepaymentMethodGuideModal';
@@ -30,9 +30,21 @@ import { useDebouncedSave } from '@/lib/hooks/useDebouncedSave';
 import { afterEntryMatchSaved } from '@/lib/stage';
 import { loadEntryProfile, saveEntryProfile } from '@/lib/entryProfile';
 import { normalizeCaseTrack } from '@/lib/caseUtils';
+import {
+  downloadDeviceBackup,
+  parseBackupFile,
+  restoreDeviceBackup,
+} from '@/lib/deviceBackup';
 import { ko } from '@/messages/ko';
+import {
+  ROOM_DEDUCTION_ZONE_LABEL,
+  SMALL_TENANT_PRIORITY,
+  defaultRoomDeductionZone,
+  isRoomDeductionZone,
+  roomDeductionWonFromZone,
+  type RoomDeductionZone,
+} from '@/data/smallTenantPriority';
 
-type PropType = '아파트' | '다세대' | '다가구';
 type LenderType = '1금융권' | '2금융권';
 
 const STRESS_MODE_LABEL: Record<StressDsrMode, string> = {
@@ -191,7 +203,7 @@ function readInitialInputs() {
 }
 
 export default function EntryMatchPage() {
-  const { activeCase, updateCase } = useCases();
+  const { activeCase, cases, updateCase } = useCases();
   const initial = readInitialInputs();
 
   const [seedMoney, setSeedMoney] = useState(
@@ -202,9 +214,6 @@ export default function EntryMatchPage() {
   );
   const [creditState, setCreditState] = useState<CreditState>(
     initial?.creditState ?? '보통',
-  );
-  const [propType, setPropType] = useState<PropType>(
-    initial?.propType ?? '아파트',
   );
   const [annualIncome, setAnnualIncome] = useState(
     initial?.annualIncome
@@ -251,6 +260,24 @@ export default function EntryMatchPage() {
       clampGraceMonths(initial?.graceMonths ?? DSR_GRACE_MONTHS_DEFAULT),
     ),
   );
+  const [roomDeductionZone, setRoomDeductionZone] =
+    useState<RoomDeductionZone>(() => {
+      if (isRoomDeductionZone(initial?.roomDeductionZone)) {
+        return initial.roomDeductionZone;
+      }
+      return defaultRoomDeductionZone(initial?.sudogwon ?? true);
+    });
+  const [mciMcg, setMciMcg] = useState(initial?.mciMcg ?? false);
+  const [roomDeductionMan, setRoomDeductionMan] = useState(() => {
+    if (initial?.mciMcg) return '0';
+    if (initial?.roomDeductionWon != null && initial.roomDeductionWon >= 0) {
+      return formatComma(Math.round(initial.roomDeductionWon / 10000));
+    }
+    const zone = isRoomDeductionZone(initial?.roomDeductionZone)
+      ? initial.roomDeductionZone
+      : defaultRoomDeductionZone(initial?.sudogwon ?? true);
+    return formatComma(Math.round(roomDeductionWonFromZone(zone) / 10000));
+  });
   const [repaymentGuideOpen, setRepaymentGuideOpen] = useState(false);
 
   const graceMonths = useMemo(() => {
@@ -275,7 +302,6 @@ export default function EntryMatchPage() {
     setSeedMoney(formatComma(s.seedMoney / 10000));
     setHouseCount(s.houseCount);
     setCreditState(s.creditState);
-    setPropType(s.propType);
     setLenderType(s.lenderType);
     setSudogwon(s.sudogwon ?? true);
     setRegZone(
@@ -303,6 +329,24 @@ export default function EntryMatchPage() {
     setGraceMonthsText(
       String(clampGraceMonths(s.graceMonths ?? DSR_GRACE_MONTHS_DEFAULT)),
     );
+    const nextSudogwon = s.sudogwon ?? true;
+    const nextZone = isRoomDeductionZone(s.roomDeductionZone)
+      ? s.roomDeductionZone
+      : defaultRoomDeductionZone(nextSudogwon);
+    setRoomDeductionZone(nextZone);
+    const nextMci = s.mciMcg ?? false;
+    setMciMcg(nextMci);
+    if (nextMci) {
+      setRoomDeductionMan('0');
+    } else if (s.roomDeductionWon != null && s.roomDeductionWon >= 0) {
+      setRoomDeductionMan(
+        formatComma(Math.round(s.roomDeductionWon / 10000)),
+      );
+    } else {
+      setRoomDeductionMan(
+        formatComma(Math.round(roomDeductionWonFromZone(nextZone) / 10000)),
+      );
+    }
   }, [activeCase?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -349,6 +393,11 @@ export default function EntryMatchPage() {
       contractRate,
       dsrRepaymentMethod,
       graceMonths,
+      roomDeductionZone,
+      mciMcg,
+      roomDeductionWon: mciMcg
+        ? 0
+        : parseNumberInput(roomDeductionMan) * 10000,
     });
   }, [
     seedMoney,
@@ -367,6 +416,9 @@ export default function EntryMatchPage() {
     contractRatePct,
     dsrRepaymentMethod,
     graceMonths,
+    roomDeductionZone,
+    mciMcg,
+    roomDeductionMan,
   ]);
 
   const savePayload = useMemo(
@@ -374,7 +426,6 @@ export default function EntryMatchPage() {
       seedMoney: parseNumberInput(seedMoney) * 10000,
       houseCount,
       creditState,
-      propType,
       lenderType,
       sudogwon,
       regZone,
@@ -395,13 +446,17 @@ export default function EntryMatchPage() {
       })(),
       dsrRepaymentMethod,
       graceMonths,
+      roomDeductionZone,
+      mciMcg,
+      roomDeductionWon: mciMcg
+        ? 0
+        : parseNumberInput(roomDeductionMan) * 10000,
       result,
     }),
     [
       seedMoney,
       houseCount,
       creditState,
-      propType,
       lenderType,
       sudogwon,
       regZone,
@@ -415,6 +470,9 @@ export default function EntryMatchPage() {
       contractRatePct,
       dsrRepaymentMethod,
       graceMonths,
+      roomDeductionZone,
+      mciMcg,
+      roomDeductionMan,
       result,
     ],
   );
@@ -428,7 +486,7 @@ export default function EntryMatchPage() {
           seedMoney: payload.seedMoney,
           houseCount: payload.houseCount,
           creditState: payload.creditState,
-          propType: payload.propType,
+          propType: '아파트',
           lenderType: payload.lenderType,
           sudogwon: payload.sudogwon,
           regZone: payload.regZone,
@@ -443,6 +501,9 @@ export default function EntryMatchPage() {
           contractRate: payload.contractRate,
           dsrRepaymentMethod: payload.dsrRepaymentMethod,
           graceMonths: payload.graceMonths,
+          roomDeductionZone: payload.roomDeductionZone,
+          mciMcg: payload.mciMcg,
+          roomDeductionWon: payload.roomDeductionWon,
         },
         {
           bidCapacity: payload.result.bidCapacity,
@@ -456,47 +517,61 @@ export default function EntryMatchPage() {
           binding: payload.result.binding,
           graceMonths: payload.result.graceMonths,
           stressDsrRatio: payload.result.stressDsrRatio,
+          roomDeductionWon: payload.result.roomDeductionWon,
+          mciMcg: payload.result.mciMcg,
         },
       );
 
-      if (!activeCase || normalizeCaseTrack(activeCase) === 'eviction') return;
+      const entryMatchInputs = {
+        seedMoney: payload.seedMoney,
+        houseCount: payload.houseCount,
+        creditState: payload.creditState,
+        propType: '아파트' as const,
+        lenderType: payload.lenderType,
+        sudogwon: payload.sudogwon,
+        regZone: payload.regZone,
+        lowPriceException: payload.lowPriceException,
+        dispositionPlanned: payload.dispositionPlanned,
+        firstTimeBuyer: payload.firstTimeBuyer,
+        realDemand: payload.realDemand,
+        annualIncome: payload.annualIncome,
+        existingAnnualDebt: payload.existingAnnualDebt || undefined,
+        stressMode: payload.stressMode,
+        rateType: payload.rateType,
+        contractRate: payload.contractRate,
+        dsrRepaymentMethod: payload.dsrRepaymentMethod,
+        graceMonths: payload.graceMonths,
+        roomDeductionZone: payload.roomDeductionZone,
+        mciMcg: payload.mciMcg,
+        roomDeductionWon: payload.roomDeductionWon,
+      };
+      const entryMatchResult = {
+        bidCapacity: payload.result.bidCapacity,
+        ltvApplied: payload.result.ltvApplied,
+        dsrCapacity: payload.result.dsrCapacity,
+        dsrCapacityEqualPayment: payload.result.dsrCapacityEqualPayment,
+        dsrCapacityEqualPrincipal: payload.result.dsrCapacityEqualPrincipal,
+        assessmentRate: payload.result.assessmentRate,
+        stressPremium: payload.result.stressPremium,
+        loanCapacity: payload.result.loanCapacity,
+        binding: payload.result.binding,
+        graceMonths: payload.result.graceMonths,
+        stressDsrRatio: payload.result.stressDsrRatio,
+        roomDeductionWon: payload.result.roomDeductionWon,
+        mciMcg: payload.result.mciMcg,
+      };
 
-      updateCase(activeCase.id, {
-        entryMatchInputs: {
-          seedMoney: payload.seedMoney,
-          houseCount: payload.houseCount,
-          creditState: payload.creditState,
-          propType: payload.propType,
-          lenderType: payload.lenderType,
-          sudogwon: payload.sudogwon,
-          regZone: payload.regZone,
-          lowPriceException: payload.lowPriceException,
-          dispositionPlanned: payload.dispositionPlanned,
-          firstTimeBuyer: payload.firstTimeBuyer,
-          realDemand: payload.realDemand,
-          annualIncome: payload.annualIncome,
-          existingAnnualDebt: payload.existingAnnualDebt || undefined,
-          stressMode: payload.stressMode,
-          rateType: payload.rateType,
-          contractRate: payload.contractRate,
-          dsrRepaymentMethod: payload.dsrRepaymentMethod,
-          graceMonths: payload.graceMonths,
-        },
-        entryMatchResult: {
-          bidCapacity: payload.result.bidCapacity,
-          ltvApplied: payload.result.ltvApplied,
-          dsrCapacity: payload.result.dsrCapacity,
-          dsrCapacityEqualPayment: payload.result.dsrCapacityEqualPayment,
-          dsrCapacityEqualPrincipal: payload.result.dsrCapacityEqualPrincipal,
-          assessmentRate: payload.result.assessmentRate,
-          stressPremium: payload.result.stressPremium,
-          loanCapacity: payload.result.loanCapacity,
-          binding: payload.result.binding,
-          graceMonths: payload.result.graceMonths,
-          stressDsrRatio: payload.result.stressDsrRatio,
-        },
-        stage: afterEntryMatchSaved(activeCase.stage),
-      });
+      // 모든 입찰 사건에 동일 조건 반영 (명도 트랙 제외)
+      for (const c of cases) {
+        if (normalizeCaseTrack(c) === 'eviction') continue;
+        updateCase(c.id, {
+          entryMatchInputs,
+          entryMatchResult,
+          ...(activeCase?.id === c.id
+            ? { stage: afterEntryMatchSaved(c.stage) }
+            : {}),
+        });
+      }
     },
     true,
     activeCase?.id ?? 'global-profile',
@@ -508,6 +583,39 @@ export default function EntryMatchPage() {
     lowPriceException,
     result.taxRate,
   );
+
+  const backupFileRef = useRef<HTMLInputElement>(null);
+  const [backupMsg, setBackupMsg] = useState<string | null>(null);
+
+  const handleExportBackup = () => {
+    downloadDeviceBackup();
+    setBackupMsg('백업 파일을 다운로드했습니다. 다른 기기로 옮겨 복원하세요.');
+  };
+
+  const handleImportBackup = async (file: File | undefined) => {
+    if (!file) return;
+    const parsed = await parseBackupFile(file);
+    if (!parsed.ok || !parsed.data) {
+      setBackupMsg(parsed.ok ? '백업을 읽을 수 없습니다.' : parsed.error);
+      return;
+    }
+    const ok = window.confirm(
+      `백업으로 이 기기 데이터를 덮어쓸까요?\n사건 ${parsed.caseCount}건 · ${parsed.data.exportedAt.slice(0, 10)}\n(현재 이 기기 데이터는 대체됩니다)`,
+    );
+    if (!ok) {
+      setBackupMsg('복원을 취소했습니다.');
+      return;
+    }
+    const result = restoreDeviceBackup(parsed.data);
+    if (!result.ok) {
+      setBackupMsg(result.error);
+      return;
+    }
+    setBackupMsg(
+      `복원 완료 — 사건 ${result.caseCount}건. 화면을 새로고침합니다.`,
+    );
+    window.setTimeout(() => window.location.reload(), 600);
+  };
 
   return (
     <>
@@ -650,49 +758,9 @@ export default function EntryMatchPage() {
                 </select>
               </div>
               <p className="field-hint">
-                LTV 계산용 신용 보정입니다. DSR 금리는 아래 대출 여력에서
-                직접 입력합니다.
+                신용은 정부 LTV 상한을 넘기지 못하며, 상한 안에서 금융사
+                적용 비율에만 영향을 줍니다.
               </p>
-            </div>
-            <div className="field">
-              <div className="field-box">
-                <label htmlFor="propType">관심 물건유형</label>
-                <select
-                  id="propType"
-                  value={propType}
-                  onChange={(e) => setPropType(e.target.value as PropType)}
-                >
-                  <option value="아파트">아파트</option>
-                  <option value="다세대">다세대</option>
-                  <option value="다가구">다가구</option>
-                </select>
-              </div>
-              <p className="field-hint" />
-            </div>
-          </div>
-
-          <div className="grid2-row">
-            <div className="field">
-              <div className="field-box">
-                <label htmlFor="annualIncome">
-                  연소득 (만원){' '}
-                  <span style={{ fontWeight: 400, color: 'var(--slate)' }}>
-                    — 원천징수 근로소득 총급여 또는 소득금액증명서
-                  </span>
-                </label>
-                <input
-                  id="annualIncome"
-                  type="text"
-                  value={annualIncome}
-                  onChange={(e) => {
-                    const n = parseNumberInput(e.target.value);
-                    setAnnualIncome(
-                      e.target.value === '' ? '' : formatComma(n),
-                    );
-                  }}
-                />
-              </div>
-              <p className="field-hint" />
             </div>
             <div className="field">
               <div className="field-box">
@@ -715,6 +783,28 @@ export default function EntryMatchPage() {
           <div className="grid2-row">
             <div className="field">
               <div className="field-box">
+                <label htmlFor="annualIncome">
+                  연소득 (만원){' '}
+                  <span style={{ fontWeight: 400, color: 'var(--slate)' }}>
+                    — 원천징수 총급여·소득금액증명서
+                  </span>
+                </label>
+                <input
+                  id="annualIncome"
+                  type="text"
+                  value={annualIncome}
+                  onChange={(e) => {
+                    const n = parseNumberInput(e.target.value);
+                    setAnnualIncome(
+                      e.target.value === '' ? '' : formatComma(n),
+                    );
+                  }}
+                />
+              </div>
+              <p className="field-hint" />
+            </div>
+            <div className="field">
+              <div className="field-box">
                 <label htmlFor="existingMonthlyDebt">
                   기존 대출 월 상환 (만원){' '}
                   <span style={{ fontWeight: 400, color: 'var(--slate)' }}>
@@ -735,9 +825,12 @@ export default function EntryMatchPage() {
                 />
               </div>
               <p className="field-hint">
-                신용·기타 대출의 월 원리금 합계입니다. 없으면 비워 두세요.
+                신용·기타 대출 월 원리금 합계. 없으면 비워 두세요.
               </p>
             </div>
+          </div>
+
+          <div className="grid2-row">
             <div className="field">
               <div className="field-box">
                 <label htmlFor="stressMode">스트레스 DSR 모드</label>
@@ -748,25 +841,18 @@ export default function EntryMatchPage() {
                     setStressMode(e.target.value as StressDsrMode)
                   }
                 >
-                  <option value="policy">
-                    정책기본 — 고시 스트레스금리 가산 (입찰 전 권장)
-                  </option>
-                  <option value="none">
-                    스트레스 제외 — 실제 대출금리만 (비교용)
-                  </option>
+                  <option value="policy">정책기본 — 고시 가산 (권장)</option>
+                  <option value="none">스트레스 제외 — 비교용</option>
                 </select>
               </div>
               <p className="field-hint">{STRESS_DSR_NOTICE}</p>
             </div>
-          </div>
-
-          <div className="grid2-row">
             <div className="field">
               <div className="field-box">
                 <label htmlFor="sudogwon">
                   물건 소재지 권역{' '}
                   <span style={{ fontWeight: 400, color: 'var(--slate)' }}>
-                    — 2주택 이상 대출가능여부를 가르는 기준 (2025.6.27 대책)
+                    — 다주택 대출·스트레스 가산
                   </span>
                 </label>
                 <select
@@ -776,6 +862,15 @@ export default function EntryMatchPage() {
                     const next = e.target.value === 'yes';
                     setSudogwon(next);
                     if (!next) setRegZone('none');
+                    const nextZone = defaultRoomDeductionZone(next);
+                    setRoomDeductionZone(nextZone);
+                    if (!mciMcg) {
+                      setRoomDeductionMan(
+                        formatComma(
+                          Math.round(roomDeductionWonFromZone(nextZone) / 10000),
+                        ),
+                      );
+                    }
                   }}
                 >
                   <option value="yes">수도권 (서울·경기·인천)</option>
@@ -783,9 +878,12 @@ export default function EntryMatchPage() {
                 </select>
               </div>
               <p className="field-hint">
-                수도권은 조정대상지역 지정 여부와 무관하게 전역이 대상입니다.
+                수도권은 조정대상 여부와 무관하게 전역이 대상입니다.
               </p>
             </div>
+          </div>
+
+          <div className="grid2-row">
             <div className="field">
               <div className="field-box">
                 <label htmlFor="regZone">
@@ -801,9 +899,9 @@ export default function EntryMatchPage() {
                         textDecoration: 'underline',
                       }}
                     >
-                      국토부 규제지역 현황
+                      국토부 현황
                     </a>
-                    에서 직접 확인 후 선택 (취득세 계산용)
+                    에서 확인 (취득세)
                   </span>
                 </label>
                 <select
@@ -813,14 +911,101 @@ export default function EntryMatchPage() {
                 >
                   <option value="none">비규제지역</option>
                   <option value="adjusted">
-                    규제지역 (조정대상지역·투기과열지구)
+                    규제지역 (조정대상·투기과열)
                   </option>
                 </select>
               </div>
               <p className="field-hint">
                 {sudogwon
-                  ? '현재 규제지역(서울 전역, 경기 12곳+화성 동탄구·용인 기흥구·구리시)은 조정대상지역과 투기과열지구로 동시 지정되어 있어 계산상 구분이 없습니다.'
-                  : '지방 소재는 규제지역 구분이 없어 비규제지역으로 자동 적용됩니다.'}
+                  ? '현재 규제지역은 조정대상·투기과열 동시 지정이라 계산상 구분이 없습니다.'
+                  : '지방은 규제구분 없이 비규제로 적용됩니다.'}
+              </p>
+            </div>
+            <div className="field">
+              <div className="field-box">
+                <label htmlFor="roomDeductionZone">방공제 지역 구분</label>
+                <select
+                  id="roomDeductionZone"
+                  value={roomDeductionZone}
+                  onChange={(e) => {
+                    const next = e.target.value as RoomDeductionZone;
+                    setRoomDeductionZone(next);
+                    if (!mciMcg) {
+                      setRoomDeductionMan(
+                        formatComma(
+                          Math.round(roomDeductionWonFromZone(next) / 10000),
+                        ),
+                      );
+                    }
+                  }}
+                >
+                  {(
+                    Object.keys(ROOM_DEDUCTION_ZONE_LABEL) as RoomDeductionZone[]
+                  ).map((key) => (
+                    <option key={key} value={key}>
+                      {ROOM_DEDUCTION_ZONE_LABEL[key]}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <p className="field-hint">
+                과밀억제권역: 서울·인천(일부 제외)·의정부·구리·남양주(일부)·하남·고양·수원·성남·안양·부천·광명·과천·의왕·군포·시흥(반월 제외).
+              </p>
+            </div>
+          </div>
+
+          <div className="grid2-row">
+            <div className="field">
+              <div className="field-box">
+                <label htmlFor="roomDeductionMan">방공제 금액 (만원)</label>
+                <input
+                  id="roomDeductionMan"
+                  type="text"
+                  inputMode="numeric"
+                  value={roomDeductionMan}
+                  disabled={mciMcg}
+                  onChange={(e) => {
+                    const n = parseNumberInput(e.target.value);
+                    setRoomDeductionMan(
+                      e.target.value === '' ? '' : formatComma(n),
+                    );
+                  }}
+                />
+              </div>
+              <p className="field-hint">
+                소액임차 최우선변제금만큼 한도에서 차감. MCI/MCG 가입 시
+                대개 공제 없음. ({SMALL_TENANT_PRIORITY.근거})
+              </p>
+            </div>
+            <div className="field">
+              <div className="field-box">
+                <label htmlFor="mciMcg">MCI/MCG 가입 예정</label>
+                <select
+                  id="mciMcg"
+                  value={mciMcg ? 'yes' : 'no'}
+                  onChange={(e) => {
+                    const next = e.target.value === 'yes';
+                    setMciMcg(next);
+                    if (next) {
+                      setRoomDeductionMan('0');
+                    } else {
+                      setRoomDeductionMan(
+                        formatComma(
+                          Math.round(
+                            roomDeductionWonFromZone(roomDeductionZone) /
+                              10000,
+                          ),
+                        ),
+                      );
+                    }
+                  }}
+                >
+                  <option value="no">아니오</option>
+                  <option value="yes">예 — 방공제 0</option>
+                </select>
+              </div>
+              <p className="field-hint">
+                예이면 방공제 0·입력 잠금. 가입 가능 여부는 금융사 확인.
               </p>
             </div>
           </div>
@@ -861,8 +1046,7 @@ export default function EntryMatchPage() {
                 <label htmlFor="dispositionPlanned">
                   기존 주택 처분 예정 (일시적 2주택){' '}
                   <span style={{ fontWeight: 400, color: 'var(--slate)' }}>
-                    — 대출은 6개월 내, 취득세는 조정대상지역 2년·지방 3년 내
-                    처분 조건
+                    — 대출 6개월 · 취득세는 조정↔조정 2년, 그 외 3년
                   </span>
                 </label>
                 <select
@@ -887,7 +1071,7 @@ export default function EntryMatchPage() {
                   ? '2주택 이상에서는 일시적 2주택(처분조건부) 특례를 적용하지 않습니다.'
                   : houseCount === 0
                     ? '무주택자는 처분할 기존 주택이 없어 해당 없음만 선택할 수 있습니다.'
-                    : '대출(6.27대책)은 6개월 내 처분 확약이 조건입니다. 취득세(일시적 2주택 특례)는 2026.8.3 세제개편으로 조정대상지역은 3년→2년으로 단축(2026.8.4 이후 신규취득분부터, 8.3 이전 취득·계약금지급분은 종전 3년 유지), 지방은 3년 그대로입니다. 세 기간이 서로 달라 6개월은 넘기고 2~3년 안에만 파는 경우 세금 혜택만 받고 대출 혜택은 못 받을 수 있으니 실제로는 취득 시점 기준으로 별도 확인이 필요합니다.'}
+                    : '대출(6.27대책)은 6개월 내 처분 확약이 조건입니다. 취득세 일시적 2주택은 종전·신규가 모두 조정대상지역일 때만 처분기간 2년(그 외 3년)이며, 2026.10.1 이후 취득분부터 적용됩니다. 2026.8.26 이전 매매·분양계약과 계약금 지급이 증빙되면 종전 3년이 유지됩니다(양도세·종부세 경과 기준 8.3과 다름). 세 기간이 달라 대출 혜택만 놓칠 수 있으니 취득·계약 시점으로 별도 확인하세요.'}
               </p>
             </div>
           </div>
@@ -1155,7 +1339,16 @@ export default function EntryMatchPage() {
                 · 지금은 <strong>DSR</strong> 때문에 여기까지
               </>
             ) : result.binding === 'LTV' ? (
-              <> · 지금은 LTV 때문에 여기까지</>
+              <>
+                {' '}
+                · 지금은{' '}
+                <strong>
+                  {result.roomDeductionWon > 0
+                    ? 'LTV(방공제 포함)'
+                    : 'LTV'}
+                </strong>{' '}
+                때문에 여기까지
+              </>
             ) : result.binding === 'CAP' ? (
               <> · 절대금액 캡 적용</>
             ) : null}
@@ -1197,6 +1390,16 @@ export default function EntryMatchPage() {
               <>
                 {fmtWon(result.loanCapacity)}{' '}
                 <Badge tone={result.loanBadgeTone}>{result.loanBadge}</Badge>
+                <div
+                  className="field-hint"
+                  style={{ marginTop: 6, textAlign: 'right' }}
+                >
+                  {result.mciMcg
+                    ? 'MCI/MCG 가입 가정 · 방공제 없음'
+                    : result.roomDeductionWon > 0
+                      ? `방공제 −${formatComma(Math.round(result.roomDeductionWon / 10000))}만원 반영`
+                      : null}
+                </div>
               </>
             ),
           },
@@ -1251,6 +1454,52 @@ export default function EntryMatchPage() {
           />
         }
       />
+
+      <Section title="기기 백업 · 복원">
+        <p className="field-hint" style={{ marginTop: 0 }}>
+          계정 동기화는 아직 없습니다. PC↔휴대폰 이전은 백업 JSON을 내려받아
+          다른 기기에서 복원하세요. 사건·입찰 조건·권리분석 잠금 해제가
+          포함됩니다.
+        </p>
+        <div className="grid2" style={{ marginTop: 12 }}>
+          <div className="grid2-row">
+            <button
+              type="button"
+              className="btn btn-outline"
+              onClick={handleExportBackup}
+            >
+              백업 다운로드
+            </button>
+            <button
+              type="button"
+              className="btn btn-outline"
+              onClick={() => backupFileRef.current?.click()}
+            >
+              백업에서 복원
+            </button>
+          </div>
+        </div>
+        <input
+          ref={backupFileRef}
+          type="file"
+          accept="application/json,.json"
+          hidden
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            void handleImportBackup(file);
+            e.target.value = '';
+          }}
+        />
+        {backupMsg ? (
+          <p className="field-hint" style={{ marginTop: 10 }}>
+            {backupMsg}
+          </p>
+        ) : null}
+        <Disclaimer>
+          복원 시 이 기기의 기존 데이터가 백업 내용으로 대체됩니다. 중요한
+          작업 전에는 먼저 백업을 받아 두세요.
+        </Disclaimer>
+      </Section>
 
       <RepaymentMethodGuideModal
         open={repaymentGuideOpen}

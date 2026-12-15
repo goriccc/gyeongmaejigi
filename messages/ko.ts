@@ -1,12 +1,12 @@
 export const ko = {
   brand: '경매지기',
-  tagline: '입찰 전, 한 번 더 확인하세요',
+  tagline: '입찰 전 셀프 점검, 놓친 건 없나요?',
   nav: {
     dashboard: '내 입찰 조건 설정',
     a: '입찰사건',
     b: '권리분석',
     d1: '임장전 입찰가',
-    c: '임장준비',
+    c: '임장 준비',
     d2: '임장후 입찰가',
     f: '대출비교',
   },
@@ -144,15 +144,15 @@ export const ko = {
     investedCapital: '실투자금',
     investedCapitalHint: '자기자본(입찰가−대출) + 상세비용',
     detailedCost: '상세 비용',
-    entryProfileApplied: '제1장 입찰 조건 반영 (주택수·규제·LTV)',
+    entryProfileApplied: '입찰 조건 반영 (주택수·규제·LTV·방공제)',
     entryProfileDefault:
-      '제1장 입찰 조건 미설정 — 무주택·LTV 70% 가정. 설정에서 조건을 입력하세요.',
+      '입찰 조건 미설정 — 무주택·LTV 70% 가정. 설정에서 조건을 입력하세요.',
     entryProfileLink: '내 입찰 조건 설정 →',
     ltvApplied: '적용 LTV',
     marginTargetAmt: '역산 목표수익 (매도가×마진%)',
     actualMarginRate: '실질 세전수익률',
     pageDisclaimer:
-      '입찰가·세금·수익률은 가정치 기반 계산 결과이며, 법적·세무적 판단이나 신고를 대체하지 않습니다. 취득세·LTV는 제1장 조건, 소득세는 이 건 이익만 과세표준으로 가정합니다. 최종 판단은 본인 몫입니다.',
+      '입찰가·세금·수익률은 가정치 기반 계산 결과이며, 법적·세무적 판단이나 신고를 대체하지 않습니다. 취득세·LTV·방공제는 입찰 조건 설정, 소득세는 이 건 이익만 과세표준으로 가정합니다. 최종 판단은 본인 몫입니다.',
     farmTaxSuggest: '전용 85㎡ 초과 — 농특세 약 {amount} (낙찰가×0.2%)',
     farmTaxAutoNote: '대형 물건 — 낙찰가×0.2% 자동 반영',
     farmTaxExempt: '면제',
@@ -190,9 +190,9 @@ export const ko = {
   },
   entryProfile: {
     globalHint:
-      '입찰 조건은 기기에 저장됩니다. 활성 입찰 사건에도 동일하게 적용됩니다.',
+      '입찰 조건은 기기에 저장되며, 모든 입찰 사건에 동일하게 적용됩니다.',
     noCaseHint:
-      '활성 사건 없음 — 입찰 조건은 기기에 저장되며, 사건 선택 시 물건에도 반영됩니다.',
+      '활성 사건 없음 — 입찰 조건은 기기에 저장되며, 사건에도 일괄 반영됩니다.',
   },
   fieldBriefing: {
     title: '물건 브리핑',

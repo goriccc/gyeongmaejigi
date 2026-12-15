@@ -56,6 +56,40 @@ export function applyLtvWithCredit(
   return Math.min(0.8, Math.max(0.2, baseLTV(houseCount) + creditAdj));
 }
 
+/**
+ * 규제(또는 참고) LTV 상한.
+ * 정책 상한이 있으면 그 값, 상한 없음(1)이면 주택수 기준 LTV, 대출금지면 0.
+ */
+export function regulatoryLtvCeiling(
+  houseCount: HouseCount,
+  sudogwon: boolean,
+  regZone: RegZone,
+  lowPriceException: boolean,
+  dispositionPlanned: boolean,
+  lenderLtv: number,
+  firstTimeBuyer: boolean,
+  realDemand: boolean,
+): number {
+  const cap = ltvCap(
+    sudogwon,
+    regZone,
+    houseCount,
+    lowPriceException,
+    dispositionPlanned,
+    lenderLtv,
+    firstTimeBuyer,
+    realDemand,
+  );
+  if (cap <= 0) return 0;
+  if (cap < 1) return cap;
+  return baseLTV(houseCount);
+}
+
+/**
+ * 적용 LTV = min(규제 상한, 규제 상한 + 신용 보정).
+ * 우수(+)/보통(0)은 상한을 넘지 못하고, 주의(−)만 상한 안에서 감액.
+ * 규제 LTV 0%면 신용과 무관하게 0.
+ */
 export function applyLtvWithPolicy(
   houseCount: HouseCount,
   creditAdj: number,
@@ -67,18 +101,18 @@ export function applyLtvWithPolicy(
   firstTimeBuyer: boolean,
   realDemand: boolean,
 ): number {
-  const base = applyLtvWithCredit(houseCount, creditAdj);
-  const cap = ltvCap(
+  const ceiling = regulatoryLtvCeiling(
+    houseCount,
     sudogwon,
     regZone,
-    houseCount,
     lowPriceException,
     dispositionPlanned,
     lenderLtv,
     firstTimeBuyer,
     realDemand,
   );
-  return Math.min(base, cap);
+  if (ceiling <= 0) return 0;
+  return Math.max(0, Math.min(ceiling, ceiling + creditAdj));
 }
 
 /** @deprecated */

@@ -55,7 +55,7 @@ export type BidCalcInput = {
   conditionalExtra?: number;
   /** 대형 건물분 부가세(원) — 실질 매도가·상세비용에 반영 */
   buildingVat?: number;
-  /** 제1장 입찰 조건 */
+  /** 입찰 조건 설정 */
   entryInputs?: Partial<EntryMatchInputs> | null;
 };
 

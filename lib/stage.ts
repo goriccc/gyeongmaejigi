@@ -182,16 +182,21 @@ export function stageBadgeLabel(caseFile: CaseFile): string {
 
   switch (caseFile.stage) {
     case 'A':
-      return '제1장 · 입찰사건';
-    case 'B':
-      return '권리분석중';
+      return '입찰사건';
+    case 'B': {
+      const rightsStarted =
+        Boolean(caseFile.rightsAnalysis?.analyzedAt) ||
+        caseFile.riskFlags.length > 0;
+      return rightsStarted ? '권리분석중' : '입찰 조건 완료';
+    }
     case 'C':
-      return '임장준비';
+      return '임장 준비';
     case 'D':
       return '임장후 입찰가';
     case 'F':
       return '대출비교';
     case 'E':
+      // 명도 진입 제거 — 구 stage는 대출비교로 표시
       return '대출비교';
     default:
       return caseFile.stage;
