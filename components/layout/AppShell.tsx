@@ -2,6 +2,7 @@
 
 import type { ReactNode } from 'react';
 import { CasesProvider } from '@/lib/hooks/useCases';
+import { AdsHideProvider } from '@/lib/hooks/useAdsHide';
 import { RightsUnlockProvider } from '@/lib/hooks/useRightsUnlock';
 import { TopNav } from '@/components/nav/TopNav';
 import { SideRail } from '@/components/nav/SideRail';
@@ -12,15 +13,17 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <CasesProvider>
       <RightsUnlockProvider>
-        <TopNav />
-        <div className="shell">
-          <SideRail />
-          <main className="content">
-            <CaseContextBar />
-            <div className="view">{children}</div>
-          </main>
-        </div>
-        <BottomNav />
+        <AdsHideProvider>
+          <TopNav />
+          <div className="shell">
+            <SideRail />
+            <main className="content">
+              <CaseContextBar />
+              <div className="view">{children}</div>
+            </main>
+          </div>
+          <BottomNav />
+        </AdsHideProvider>
       </RightsUnlockProvider>
     </CasesProvider>
   );

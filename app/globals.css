@@ -1278,6 +1278,18 @@ textarea:focus {
   margin: 0;
 }
 
+html[data-ads-hidden='1'] .adsense-slot,
+html[data-ads-hidden='1'] ins.adsbygoogle,
+html[data-ads-hidden='1'] iframe[id^='google_ads'],
+html[data-ads-hidden='1'] .google-auto-placed,
+html[data-ads-hidden='1'] .adsbygoogle {
+  display: none !important;
+  margin: 0 !important;
+  min-height: 0 !important;
+  height: 0 !important;
+  overflow: hidden !important;
+}
+
 .banner-inline-btn {
   color: var(--brass-deep);
   font-weight: 600;
@@ -3623,8 +3635,18 @@ table.loan-table td {
     padding: 18px 20px;
   }
 
+  .brand {
+    flex-wrap: wrap;
+    max-width: calc(100% - 8px);
+  }
+
   .brand-tag {
-    display: none;
+    flex-basis: 100%;
+    padding-left: 47px;
+    margin-left: 0;
+    border-left: none;
+    font-size: 10.5px;
+    line-height: 1.35;
   }
 
   .topnav-links {

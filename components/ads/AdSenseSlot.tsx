@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { useAdsHide } from '@/lib/hooks/useAdsHide';
 
 const ADSENSE_CLIENT = 'ca-pub-3698932552006269';
 /** AdSense 응답이 느릴 수 있어, 빈 슬롯만 늦게 접음 */
@@ -25,11 +26,14 @@ type Props = {
  * (늦게 채워지는 광고를 타임아웃으로 지우지 않음)
  */
 export function AdSenseSlot({ slot, label }: Props) {
+  const { hidden, hydrated } = useAdsHide();
   const rootRef = useRef<HTMLDivElement>(null);
   const insRef = useRef<HTMLModElement>(null);
   const [unfilled, setUnfilled] = useState(false);
+  const adsOff = hidden;
 
   useEffect(() => {
+    if (adsOff) return;
     const el = insRef.current;
     if (!el) return;
     if (el.getAttribute('data-adsbygoogle-status')) return;
@@ -39,9 +43,10 @@ export function AdSenseSlot({ slot, label }: Props) {
     } catch {
       setUnfilled(true);
     }
-  }, [slot]);
+  }, [slot, adsOff, hydrated]);
 
   useEffect(() => {
+    if (adsOff) return;
     const target = insRef.current;
     if (!target) return;
 
@@ -85,9 +90,9 @@ export function AdSenseSlot({ slot, label }: Props) {
       observer.disconnect();
       window.clearTimeout(timer);
     };
-  }, [slot]);
+  }, [slot, adsOff, hydrated]);
 
-  if (unfilled) return null;
+  if (!hydrated || adsOff || unfilled) return null;
 
   return (
     <div

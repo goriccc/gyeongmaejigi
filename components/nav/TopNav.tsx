@@ -6,10 +6,12 @@ import { useEffect, useRef, useState } from 'react';
 import { ko } from '@/messages/ko';
 import { useCases } from '@/lib/hooks/useCases';
 import { useRightsUnlock } from '@/lib/hooks/useRightsUnlock';
+import { useAdsHide } from '@/lib/hooks/useAdsHide';
 import { SealMark } from './SealMark';
 import { RightsUnlockModal } from './RightsUnlockModal';
 import { countActiveCases } from '@/lib/caseUtils';
 import { RIGHTS_UNLOCK_CLICKS } from '@/lib/rightsUnlock';
+import { ADS_HIDE_CLICKS, ADS_HIDE_PASSWORD } from '@/lib/adsHide';
 
 const ALL_LINKS = [
   { href: '/', target: 'dashboard', label: ko.nav.dashboard, chapter: null },
@@ -32,15 +34,20 @@ export function TopNav() {
   const { cases } = useCases();
   const { bidding } = countActiveCases(cases);
   const { unlocked, unlock, lock } = useRightsUnlock();
+  const { hidden: adsHidden, hide: hideAds, show: showAds } = useAdsHide();
   const [modalOpen, setModalOpen] = useState(false);
+  const [adsModalOpen, setAdsModalOpen] = useState(false);
   const clickCount = useRef(0);
   const clickTimer = useRef<number | undefined>(undefined);
   const navTimer = useRef<number | undefined>(undefined);
+  const adsClickCount = useRef(0);
+  const adsClickTimer = useRef<number | undefined>(undefined);
 
   useEffect(
     () => () => {
       window.clearTimeout(clickTimer.current);
       window.clearTimeout(navTimer.current);
+      window.clearTimeout(adsClickTimer.current);
     },
     [],
   );
@@ -75,12 +82,35 @@ export function TopNav() {
     }, 350);
   }
 
+  function onTaglineClick(e: React.MouseEvent) {
+    e.preventDefault();
+    e.stopPropagation();
+    window.clearTimeout(adsClickTimer.current);
+
+    adsClickCount.current += 1;
+    if (adsClickCount.current >= ADS_HIDE_CLICKS) {
+      adsClickCount.current = 0;
+      if (adsHidden) {
+        showAds();
+      } else {
+        setAdsModalOpen(true);
+      }
+      return;
+    }
+
+    adsClickTimer.current = window.setTimeout(() => {
+      adsClickCount.current = 0;
+    }, 1200);
+  }
+
   return (
     <header className="topnav">
       <Link href="/" className="brand" onClick={onBrandClick}>
         <SealMark />
         <span className="brand-name">{ko.brand}</span>
-        <span className="brand-tag">{ko.tagline}</span>
+        <span className="brand-tag" onClick={onTaglineClick}>
+          {ko.tagline}
+        </span>
       </Link>
       <nav className="topnav-links" aria-label="주 메뉴">
         {links.map((link) => (
@@ -98,6 +128,15 @@ export function TopNav() {
         open={modalOpen}
         onClose={() => setModalOpen(false)}
         onSuccess={unlock}
+      />
+      <RightsUnlockModal
+        open={adsModalOpen}
+        onClose={() => setAdsModalOpen(false)}
+        onSuccess={hideAds}
+        title="광고 숨기기"
+        hint="비밀번호를 입력하세요."
+        inputId="ads-hide-pw"
+        password={ADS_HIDE_PASSWORD}
       />
     </header>
   );

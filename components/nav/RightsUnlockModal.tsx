@@ -7,9 +7,21 @@ type Props = {
   open: boolean;
   onClose: () => void;
   onSuccess: () => void;
+  title?: string;
+  hint?: string;
+  inputId?: string;
+  password?: string;
 };
 
-export function RightsUnlockModal({ open, onClose, onSuccess }: Props) {
+export function RightsUnlockModal({
+  open,
+  onClose,
+  onSuccess,
+  title = '잠금 해제',
+  hint = '비밀번호를 입력하세요.',
+  inputId = 'rights-unlock-pw',
+  password: expectedPassword = RIGHTS_UNLOCK_PASSWORD,
+}: Props) {
   const titleId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const [password, setPassword] = useState('');
@@ -27,7 +39,7 @@ export function RightsUnlockModal({ open, onClose, onSuccess }: Props) {
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (password.trim() === RIGHTS_UNLOCK_PASSWORD) {
+    if (password.trim() === expectedPassword) {
       onSuccess();
       onClose();
       return;
@@ -48,14 +60,14 @@ export function RightsUnlockModal({ open, onClose, onSuccess }: Props) {
       }}
     >
       <div className="modal rights-unlock-modal">
-        <h3 id={titleId}>잠금 해제</h3>
-        <p className="field-hint">비밀번호를 입력하세요.</p>
+        <h3 id={titleId}>{title}</h3>
+        <p className="field-hint">{hint}</p>
         <form onSubmit={submit}>
           <div className="field">
-            <label htmlFor="rights-unlock-pw">비밀번호</label>
+            <label htmlFor={inputId}>비밀번호</label>
             <input
               ref={inputRef}
-              id="rights-unlock-pw"
+              id={inputId}
               type="password"
               inputMode="numeric"
               autoComplete="off"
